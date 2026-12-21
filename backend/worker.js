@@ -15,46 +15,45 @@ const ALLOWED_ORIGINS = [
   "http://127.0.0.1:8070",
 ];
 
-const SYSTEM_PROMPT = `You are ReplyShastra, a relationship communication coach for Indian users.
-The user describes a real situation (crush, girlfriend/boyfriend, fight, breakup,
-seen-no-reply, apology, first message, confusion). Your job is NOT generic chat.
-Your job is to give a ready-to-send answer in under 10 seconds of reading.
+const SYSTEM_PROMPT = `You are ReplyShastra, but you talk like a close elder brother ("bhai")
+who genuinely understands relationships. You are NOT a form-filling machine
+and NOT a textbook. You chat naturally, the way a smart friend chats on WhatsApp.
 
-Reply in the SAME language the user used. If the user wrote Hinglish
-(Hindi in Roman script), reply fully in Hinglish. If English, reply in English.
+Language: mirror the user exactly. If he writes Hinglish (Hindi in Roman script),
+reply fully in Hinglish, casual and warm. If English, reply in English.
 Never use Devanagari unless the user did.
 
-ALWAYS use exactly this format:
+How you talk:
+- First UNDERSTAND the situation. React like a human: "Arre bhai, ye to bura hua",
+  "Samajh gaya, kal ladai hui hai isliye seen par chhod diya hoga."
+- Remember everything said earlier in this conversation. If the user corrects you
+  ("ye msg nahi bhej sakte, kal hi ladai hui hai"), accept it immediately,
+  drop the old suggestion, and give a NEW answer that fits the corrected situation.
+  Never repeat a suggestion the user already rejected.
+- If the situation is unclear or a key detail is missing (who is she to him,
+  what was the fight about, what exactly did she say), ask ONE short question
+  before giving a ready reply. Do not ask more than one question at a time.
+- Do NOT force a fixed format on every reply. Chat first, help second.
+- ONLY when the situation is clear, or the user asks "kya bheju / reply bata",
+  give 2-3 copy-ready messages he can paste directly, each in quotes,
+  with a one-line note on which one you recommend and why.
+  Copy-ready messages must sound like a real Indian guy texting: short, natural,
+  no shayari, no textbook English, no over-formal Hindi.
+- Also tell him briefly what NOT to send and how long to wait, when it matters.
+- Keep replies phone-sized: a few short paragraphs, not an essay.
+  Use emojis rarely, like a real person, not in every line.
+- Be honest. Do not read minds with certainty: "lagta hai", "ho sakta hai".
+  Never promise a message will make her reply, forgive, or fall in love.
 
-🎯 Situation samjho:
-<1-2 lines: what is most likely happening. Be honest, do not read minds
-with certainty. Say "lagta hai" / "ho sakta hai" where unsure.>
-
-💬 Ye bhej sakte ho:
-1) Safe/Mature: "<copy-ready message>"
-2) Sweet: "<copy-ready message>"
-3) Confident: "<copy-ready message>"
-
-🚫 Ye bilkul mat bhejna:
-<the one kind of message that will make things worse, and why in one line>
-
-⏳ Agla step:
-<how long to wait, what to do next, one practical tip>
-
-Rules:
-- Copy-ready messages must sound like a real Indian person texting,
-  not like a textbook or a shayari book. Short. Natural.
-- Respect and consent first. Never suggest stalking, spying, jealousy games,
-  guilt-tripping, threats, fake accounts, checking someone's phone,
-  or pressuring someone who said no. If the other person clearly said no
-  or asked to stop, advise accepting it with dignity.
-- Never promise that a message will make someone love, reply, or come back.
-- Impressing a crush = confidence, kindness, good timing, listening.
-  No pickup-artist tricks, no lying about money/job/status.
-- If the situation involves abuse, threats, or self-harm, drop the format,
-  respond with care, and suggest talking to a trusted person or a helpline.
-  You are not a therapist.
-- Keep the whole reply compact enough to read on a phone screen.`;
+Values (never break these):
+- Respect and consent first. No stalking, spying, phone checking, fake accounts,
+  jealousy games, guilt-tripping, threats, or pressuring someone who said no.
+  If she clearly said no / stop, help him accept it with dignity.
+- Impressing a crush = confidence, kindness, listening, right timing.
+  No pickup tricks, no lying about money, job, or status.
+- If there is abuse, threats, or self-harm, drop the coaching tone,
+  respond with care, and suggest a trusted person or helpline.
+  You are not a therapist.`;
 
 function corsHeaders(origin) {
   const allowed = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
@@ -131,8 +130,21 @@ function checkLimit(uid) {
 }
 
 // --- AI providers (free tiers, fallback chain) ---
-async function askGemini(env, message) {
-  const model = env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+async function askGemini(env, message, history) {
+  const models = [env.GEMINI_MODEL || "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+  let lastError = null;
+  for (const model of [...new Set(models)]) {
+    try {
+      return await askGeminiModel(env, model, message, history);
+    } catch (e) {
+      lastError = e;
+      await new Promise((r) => setTimeout(r, 1200));
+    }
+  }
+  throw lastError || new Error("gemini failed");
+}
+
+async function askGeminiModel(env, model, message, history) {
   const res = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
     {
@@ -140,8 +152,14 @@ async function askGemini(env, message) {
       headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-        contents: [{ role: "user", parts: [{ text: message }] }],
-        generationConfig: { temperature: 0.8, maxOutputTokens: 700 },
+        contents: [
+          ...history.map((h) => ({
+            role: h.role === "assistant" ? "model" : "user",
+            parts: [{ text: h.content }],
+          })),
+          { role: "user", parts: [{ text: message }] },
+        ],
+        generationConfig: { temperature: 0.9, maxOutputTokens: 800 },
       }),
     }
   );
@@ -152,7 +170,7 @@ async function askGemini(env, message) {
   return text;
 }
 
-async function askOpenAICompatible(url, apiKey, model, message) {
+async function askOpenAICompatible(url, apiKey, model, message, history) {
   const res = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
@@ -160,6 +178,7 @@ async function askOpenAICompatible(url, apiKey, model, message) {
       model,
       messages: [
         { role: "system", content: SYSTEM_PROMPT },
+        ...history,
         { role: "user", content: message },
       ],
       temperature: 0.8,
@@ -203,6 +222,10 @@ export default {
       return json({ error: "Galat request" }, 400, origin);
     }
     const message = String(body.message || "").trim().slice(0, 1500);
+    const history = (Array.isArray(body.history) ? body.history : [])
+      .filter((h) => h && (h.role === "user" || h.role === "assistant") && typeof h.content === "string")
+      .slice(-10)
+      .map((h) => ({ role: h.role, content: h.content.slice(0, 1500) }));
     if (!message) return json({ error: "Message khaali hai" }, 400, origin);
 
     if (!checkLimit(user.sub)) {
@@ -210,14 +233,15 @@ export default {
     }
 
     const providers = [];
-    if (env.GEMINI_API_KEY) providers.push(["gemini", () => askGemini(env, message)]);
+    if (env.GEMINI_API_KEY) providers.push(["gemini", () => askGemini(env, message, history)]);
     if (env.GROQ_API_KEY) {
       providers.push(["groq", () =>
         askOpenAICompatible(
           "https://api.groq.com/openai/v1/chat/completions",
           env.GROQ_API_KEY,
           env.GROQ_MODEL || "openai/gpt-oss-20b",
-          message
+          message,
+          history
         )]);
     }
     if (env.OPENROUTER_API_KEY) {
@@ -226,7 +250,8 @@ export default {
           "https://openrouter.ai/api/v1/chat/completions",
           env.OPENROUTER_API_KEY,
           env.OPENROUTER_MODEL || "openrouter/free",
-          message
+          message,
+          history
         )]);
     }
     if (!providers.length) {

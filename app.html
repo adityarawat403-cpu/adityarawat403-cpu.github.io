@@ -231,7 +231,7 @@ window.location="login.html";
 let name = user.email ? user.email.split("@")[0] : "User";
 document.getElementById("username").innerText = name;
 if(!window._welcomed){ window._welcomed = true;
-  addMessage("Namaste bhai 🙏 Apni situation batao — crush, girlfriend, jhagda, seen karke reply nahi aaya — main tumhe 3 ready-to-send replies dunga jo tum seedha copy karke bhej sakte ho.", "bot");
+  addMessage("Arre bhai, aa gaya tu 🙌 Bata kya scene hai — crush, girlfriend, ladai, seen karke reply nahi aaya? Poori baat bata, main pehle situation samjhunga, phir sahi jawab dunga jo tu seedha bhej sake.", "bot");
 }
 }
 });
@@ -240,7 +240,7 @@ if(!window._welcomed){ window._welcomed = true;
 // Backend URL: Cloudflare Worker deploy karne ke baad yahan uska URL daalo
 // Example: "https://replyshastra-api.tumhara-naam.workers.dev/chat"
 const API_URL = "https://replyshastra-api.adityarawat403.workers.dev/chat";
-const DAILY_FREE_LIMIT = 5;
+const DAILY_FREE_LIMIT = 15;
 const menu = document.getElementById("menu");
 const menuOverlay = document.getElementById("menuOverlay");
 const chat = document.getElementById("chat");
@@ -282,6 +282,7 @@ chat.appendChild(div);
 chat.scrollTop=chat.scrollHeight;
 }
 
+let chatHistory = [];
 function todayKey(){ return "rs_count_" + new Date().toISOString().slice(0,10); }
 function usedToday(){ return parseInt(localStorage.getItem(todayKey()) || "0", 10); }
 
@@ -301,6 +302,8 @@ async function send(){
   if(soundEnabled){ sendSound.currentTime = 0; sendSound.play().catch(()=>{}); }
   addMessage(msg, "user");
   text.value = "";
+  const historyToSend = chatHistory.slice(-10);
+  chatHistory.push({ role: "user", content: msg });
 
   let loading = document.createElement("div");
   loading.className = "msg bot";
@@ -314,7 +317,7 @@ async function send(){
     let res = await fetch(API_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
-      body: JSON.stringify({ message: msg })
+      body: JSON.stringify({ message: msg, history: historyToSend })
     });
     let data = await res.json().catch(()=>({}));
     loading.remove();
@@ -322,6 +325,7 @@ async function send(){
     if(res.ok && data.reply){
       localStorage.setItem(todayKey(), String(usedToday() + 1));
       if(soundEnabled){ replySound.currentTime = 0; replySound.play().catch(()=>{}); }
+      chatHistory.push({ role: "assistant", content: data.reply });
       addMessage(data.reply, "bot", true);
     } else {
       addMessage(data.error || "AI error 😅 Ek minute baad phir try karo.", "bot");
