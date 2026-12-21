@@ -1,0 +1,4 @@
+name = "replyshastra-api"
+main = "backend/worker.js"
+compatibility_date = "2025-01-01"
+workers_dev = true
