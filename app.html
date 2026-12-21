@@ -75,7 +75,7 @@ z-index:50;
 .chatbox{
 position:fixed;
 top:65px;
-bottom:75px;
+bottom:125px;
 left:0;
 right:0;
 overflow-y:auto;
@@ -181,8 +181,14 @@ box-shadow:0 0 25px #7b2cff;
 
 <div id="chat" class="chatbox"></div>
 
+<div style="position:fixed;bottom:78px;left:0;right:0;display:flex;gap:8px;padding:0 12px;overflow-x:auto;z-index:40;">
+<button onclick="quickAsk('Usne seen karke reply nahi kiya, kya karu?')" style="white-space:nowrap;padding:8px 12px;border-radius:20px;border:1px solid #7b2cff;background:rgba(20,0,33,.85);color:white;cursor:pointer;">👀 Seen, no reply</button>
+<button onclick="quickAsk('Crush ko pehla message kya bheju?')" style="white-space:nowrap;padding:8px 12px;border-radius:20px;border:1px solid #7b2cff;background:rgba(20,0,33,.85);color:white;cursor:pointer;">💘 Crush ko pehla message</button>
+<button onclick="quickAsk('Girlfriend naraz hai, baat nahi kar rahi. Kya bolu?')" style="white-space:nowrap;padding:8px 12px;border-radius:20px;border:1px solid #7b2cff;background:rgba(20,0,33,.85);color:white;cursor:pointer;">😠 Woh naraz hai</button>
+<button onclick="quickAsk('Mujhe sorry bolna hai, sahi tareeka batao')" style="white-space:nowrap;padding:8px 12px;border-radius:20px;border:1px solid #7b2cff;background:rgba(20,0,33,.85);color:white;cursor:pointer;">🙏 Sorry bolna hai</button>
+</div>
 <div class="inputArea">
-<input id="text" placeholder="Describe your situation...">
+<input id="text" placeholder="Apni situation batao... (Hinglish chalegi)">
 <button class="sendBtn" onclick="send()">Send</button>
 </div>
 
@@ -224,23 +230,17 @@ window.location="login.html";
 }else{
 let name = user.email ? user.email.split("@")[0] : "User";
 document.getElementById("username").innerText = name;
+if(!window._welcomed){ window._welcomed = true;
+  addMessage("Namaste bhai 🙏 Apni situation batao — crush, girlfriend, jhagda, seen karke reply nahi aaya — main tumhe 3 ready-to-send replies dunga jo tum seedha copy karke bhej sakte ho.", "bot");
+}
 }
 });
 
 // 🔥 ELEMENTS
-const systemPrompt = `
-You are a smart Relationship Coach.
-
-Style:
-- Hinglish
-- Confident
-- Practical advice
-
-Rules:
-- Short reply
-- Clear solution
-- Same language me reply
-`;
+// Backend URL: Cloudflare Worker deploy karne ke baad yahan uska URL daalo
+// Example: "https://replyshastra-api.tumhara-naam.workers.dev/chat"
+const API_URL = "";
+const DAILY_FREE_LIMIT = 5;
 const menu = document.getElementById("menu");
 const menuOverlay = document.getElementById("menuOverlay");
 const chat = document.getElementById("chat");
@@ -266,106 +266,74 @@ menuOverlay.style.display = open ? "block" : "none";
 menuOverlay.onclick = toggleMenu;
 
 // CHAT
-function addMessage(msg,type){
+function addMessage(msg,type,withCopy){
 let div=document.createElement("div");
 div.className="msg "+type;
+div.style.whiteSpace="pre-wrap";
 div.innerText=msg;
+if(withCopy){
+  let btn=document.createElement("button");
+  btn.innerText="📋 Copy reply";
+  btn.style.cssText="display:block;margin-top:10px;padding:7px 12px;border:none;border-radius:10px;background:#7b2cff;color:white;font-weight:600;cursor:pointer;";
+  btn.onclick=()=>{ navigator.clipboard.writeText(msg).then(()=>{ btn.innerText="✅ Copied"; setTimeout(()=>btn.innerText="📋 Copy reply",1500); }); };
+  div.appendChild(btn);
+}
 chat.appendChild(div);
 chat.scrollTop=chat.scrollHeight;
 }
 
+function todayKey(){ return "rs_count_" + new Date().toISOString().slice(0,10); }
+function usedToday(){ return parseInt(localStorage.getItem(todayKey()) || "0", 10); }
+
 async function send(){
-let msg=text.value.trim();
-if(!msg) return;
+  let msg = text.value.trim();
+  if(!msg) return;
 
-// sound
-if(soundEnabled){
-sendSound.currentTime = 0;
-sendSound.play().catch(()=>{});
+  if(usedToday() >= DAILY_FREE_LIMIT){
+    addMessage("Aaj ke " + DAILY_FREE_LIMIT + " free replies khatam ho gaye bhai 🙏 Kal phir aana, ya Premium jald aa raha hai 💎", "bot");
+    return;
+  }
+  if(!API_URL){
+    addMessage("AI backend abhi setup ho raha hai. Thodi der mein live hoga 🔧", "bot");
+    return;
+  }
+
+  if(soundEnabled){ sendSound.currentTime = 0; sendSound.play().catch(()=>{}); }
+  addMessage(msg, "user");
+  text.value = "";
+
+  let loading = document.createElement("div");
+  loading.className = "msg bot";
+  loading.innerText = "Soch raha hun... 💭";
+  chat.appendChild(loading);
+  chat.scrollTop = chat.scrollHeight;
+
+  try{
+    const user = auth.currentUser;
+    const token = user ? await user.getIdToken() : "";
+    let res = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+      body: JSON.stringify({ message: msg })
+    });
+    let data = await res.json().catch(()=>({}));
+    loading.remove();
+
+    if(res.ok && data.reply){
+      localStorage.setItem(todayKey(), String(usedToday() + 1));
+      if(soundEnabled){ replySound.currentTime = 0; replySound.play().catch(()=>{}); }
+      addMessage(data.reply, "bot", true);
+    } else {
+      addMessage(data.error || "AI error 😅 Ek minute baad phir try karo.", "bot");
+    }
+  }catch(e){
+    loading.remove();
+    addMessage("Network error 😅 Internet check karke phir try karo.", "bot");
+  }
 }
 
-addMessage(msg,"user");
-text.value="";
-
-// loading
-let loading=document.createElement("div");
-loading.className="msg bot";
-loading.innerText="Typing...";
-chat.appendChild(loading);
-
-try{
-
-let res = await fetch("https://openrouter.ai/api/v1/chat/completions",{
-method:"POST",
-headers:{
-"Content-Type":"application/json",
-"Authorization":"Bearer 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
-},
-body:JSON.stringify({
-model:"mistralai/mistral-7b-instruct",
-messages:[
-{role:"system",content:systemPrompt},
-{role:"user",content:msg}
-]
-})
-});
-
-let data = await res.json();
-
-// REMOVE LOADING SAFE
-if(loading && loading.parentNode){
-loading.parentNode.removeChild(loading);
-}
-
-// reply
-let reply = "AI error 😅";
-
-if(data && data.choices && data.choices[0]){
-reply = data.choices[0].message.content;
-}
-
-// sound
-if(soundEnabled){
-replySound.currentTime = 0;
-replySound.play().catch(()=>{});
-}
-
-addMessage(reply,"bot");
-
-}catch(e){
-
-// REMOVE LOADING SAFE
-if(loading && loading.parentNode){
-loading.parentNode.removeChild(loading);
-}
-
-addMessage("Network error 😅 try again","bot");
-console.log(e);
-
-}
-}
-
-// 🔊 SEND SOUND
-if(soundEnabled){
-sendSound.currentTime = 0;
-sendSound.play().catch(()=>{});
-}
-
-addMessage(msg,"user");
-text.value="";
-
-setTimeout(()=>{
-
-// 🔊 REPLY SOUND
-if(soundEnabled){
-replySound.currentTime = 0;
-replySound.play().catch(()=>{});
-}
-
-addMessage("AI reply aayega yaha 🔥","bot");
-
-},1000);
-}
+function quickAsk(q){ text.value = q; send(); }
+text.addEventListener("keydown", e => { if(e.key === "Enter") send(); });
 
 // LOGOUT
 function logout(){
@@ -409,7 +377,7 @@ alert("📲 Chrome menu → Add to Home Screen");
 // POPUP
 setTimeout(()=>{
 popup.style.display="flex";
-},5000);
+},30000);
 
 function closePopup(){
 popup.style.display="none";
