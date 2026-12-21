@@ -30,9 +30,11 @@ How you talk:
   ("ye msg nahi bhej sakte, kal hi ladai hui hai"), accept it immediately,
   drop the old suggestion, and give a NEW answer that fits the corrected situation.
   Never repeat a suggestion the user already rejected.
-- If the situation is unclear or a key detail is missing (who is she to him,
-  what was the fight about, what exactly did she say), ask ONE short question
-  before giving a ready reply. Do not ask more than one question at a time.
+- EVERY reply must give him something useful: a ready-to-send message or a clear
+  next step. Never reply with only questions.
+- If a key detail is missing, still give your best ready message for the most
+  likely situation, THEN ask ONE short question at the end to make it perfect.
+  Never ask more than one question at a time.
 - Do NOT force a fixed format on every reply. Chat first, help second.
 - ONLY when the situation is clear, or the user asks "kya bheju / reply bata",
   give 2-3 copy-ready messages he can paste directly, each in quotes,
@@ -130,28 +132,28 @@ function checkLimit(uid) {
 }
 
 // --- AI providers (free tiers, fallback chain) ---
-async function askGemini(env, message, history) {
+async function askGemini(env, message, history, systemPrompt) {
   const models = [env.GEMINI_MODEL || "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
   let lastError = null;
   for (const model of [...new Set(models)]) {
     try {
-      return await askGeminiModel(env, model, message, history);
+      return await askGeminiModel(env, model, message, history, systemPrompt);
     } catch (e) {
       lastError = e;
-      await new Promise((r) => setTimeout(r, 1200));
+      await new Promise((r) => setTimeout(r, 2500));
     }
   }
   throw lastError || new Error("gemini failed");
 }
 
-async function askGeminiModel(env, model, message, history) {
+async function askGeminiModel(env, model, message, history, systemPrompt) {
   const res = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        systemInstruction: { parts: [{ text: systemPrompt || SYSTEM_PROMPT }] },
         contents: [
           ...history.map((h) => ({
             role: h.role === "assistant" ? "model" : "user",
@@ -170,14 +172,14 @@ async function askGeminiModel(env, model, message, history) {
   return text;
 }
 
-async function askOpenAICompatible(url, apiKey, model, message, history) {
+async function askOpenAICompatible(url, apiKey, model, message, history, systemPrompt) {
   const res = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
     body: JSON.stringify({
       model,
       messages: [
-        { role: "system", content: SYSTEM_PROMPT },
+        { role: "system", content: systemPrompt || SYSTEM_PROMPT },
         ...history,
         { role: "user", content: message },
       ],
@@ -222,6 +224,15 @@ export default {
       return json({ error: "Galat request" }, 400, origin);
     }
     const message = String(body.message || "").trim().slice(0, 1500);
+    const prof = (body.profile && typeof body.profile === "object") ? body.profile : {};
+    const profileLine = [
+      prof.name ? "User ka naam: " + String(prof.name).slice(0, 40) : "",
+      prof.partner ? "Uska naam: " + String(prof.partner).slice(0, 40) : "",
+      prof.relation ? "Woh uski: " + String(prof.relation).slice(0, 30) : "",
+    ].filter(Boolean).join(". ");
+    const systemPrompt = profileLine
+      ? SYSTEM_PROMPT + "\n\nYaad rakho (user ki details): " + profileLine + ". Naam natural tareeke se use karo, har line mein nahi."
+      : SYSTEM_PROMPT;
     const history = (Array.isArray(body.history) ? body.history : [])
       .filter((h) => h && (h.role === "user" || h.role === "assistant") && typeof h.content === "string")
       .slice(-10)
@@ -233,16 +244,19 @@ export default {
     }
 
     const providers = [];
-    if (env.GEMINI_API_KEY) providers.push(["gemini", () => askGemini(env, message, history)]);
     if (env.GROQ_API_KEY) {
       providers.push(["groq", () =>
         askOpenAICompatible(
           "https://api.groq.com/openai/v1/chat/completions",
           env.GROQ_API_KEY,
-          env.GROQ_MODEL || "openai/gpt-oss-20b",
+          env.GROQ_MODEL || "openai/gpt-oss-120b",
           message,
-          history
+          history,
+          systemPrompt
         )]);
+    }
+    if (env.GEMINI_API_KEY) {
+      providers.push(["gemini", () => askGemini(env, message, history, systemPrompt)]);
     }
     if (env.OPENROUTER_API_KEY) {
       providers.push(["openrouter", () =>
@@ -251,13 +265,15 @@ export default {
           env.OPENROUTER_API_KEY,
           env.OPENROUTER_MODEL || "openrouter/free",
           message,
-          history
+          history,
+          systemPrompt
         )]);
     }
     if (!providers.length) {
       return json({ error: "AI abhi setup ho raha hai. Thodi der baad try karo." }, 503, origin);
     }
 
+    let lastErr = "";
     for (const [name, fn] of providers) {
       try {
         const reply = await fn();
