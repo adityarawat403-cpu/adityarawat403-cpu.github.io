@@ -247,6 +247,39 @@ async function askOpenAICompatible(url, apiKey, model, message, history, systemP
   return text;
 }
 
+
+/* Last-mile cleanup: free models slip on tu/banned words, fix deterministically */
+function cleanReply(text, profile) {
+  let r = String(text || "");
+  const swaps = [
+    [/\btujhe\b/gi, "tumhe"], [/\btere\b/gi, "tumhare"], [/\bteri\b/gi, "tumhari"],
+    [/\btera\b/gi, "tumhara"], [/\btujhko\b/gi, "tumko"],
+    [/\bjab tu\b/gi, "jab tum"], [/\btu free\b/gi, "tum free"], [/\btu uski\b/gi, "tum uski"],
+    [/\btu usko\b/gi, "tum usko"], [/\btu jo\b/gi, "tum jo"], [/\btu kis\b/gi, "tum kis"],
+    [/\btu suggest\b/gi, "tum suggest"], [/\btu pasand\b/gi, "tum pasand"],
+    [/\bbhej de\b/gi, "bhej do"], [/\btry kar\b/gi, "try karo"], [/\btime de\b/gi, "time do"],
+    [/\bkar le\b/gi, "kar lo"], [/\bde de\b/gi, "de do"], [/\brakh le\b/gi, "rakh lo"],
+    [/\bspecifically\b/gi, ""], [/\bspecific\b/gi, "khaas"],
+    [/\bsincere\b/gi, "dil se"], [/\bapology\b/gi, "sorry"],
+    [/\bover-sorry\b/gi, "zyada sorry"], [/\bperspective\b/gi, "nazar"],
+    [/\bdefinitely\b/gi, "pakka"], [/\bresponse\b/gi, "reply"],
+    [/keep it simple,?/gi, "simple rakho,"], [/\bgood luck!?\b/gi, ""],
+    [/\bexcitement\b/gi, "khushi"], [/\bguilt\b/gi, "bura feel"],
+    [/\bmention kar\b/gi, "bol do"], [/\bpersonalize\b/gi, "uske hisaab se"],
+    [/\s{2,}/g, " "], [/ ([,.!?])/g, "$1"],
+  ];
+  for (const [re, to] of swaps) r = r.replace(re, to);
+  // partner name hamesha capital
+  if (profile && profile.partner) {
+    const name = profile.partner.trim();
+    if (name) {
+      const cap = name.charAt(0).toUpperCase() + name.slice(1);
+      r = r.replace(new RegExp("\\b" + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "gi"), cap);
+    }
+  }
+  return r.trim();
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
