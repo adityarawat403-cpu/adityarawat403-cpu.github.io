@@ -43,7 +43,15 @@ body{background:var(--bg);color:var(--txt);height:100dvh;overflow:hidden}
 .user{align-self:flex-end;max-width:82%;background:#23232f;padding:11px 15px;border-radius:20px;border-bottom-right-radius:7px;font-size:15px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
 .botRow{display:flex;gap:11px;align-items:flex-start}
 .botRow img{width:28px;height:28px;border-radius:9px;margin-top:1px;flex-shrink:0}
-.bot{flex:1;font-size:15px;line-height:1.65;white-space:pre-wrap;word-break:break-word;color:#ececf1;padding-top:3px}
+.bot{flex:1;font-size:15px;line-height:1.65;word-break:break-word;color:#ececf1;padding-top:3px;-webkit-user-select:text;user-select:text}
+.bot p{margin:0 0 12px}.bot p:last-child{margin-bottom:0}
+.bot h4{font-size:15px;font-weight:700;margin:16px 0 8px;color:#fff}
+.bot ul,.bot ol{margin:0 0 12px 20px}.bot li{margin-bottom:6px}
+.bot strong{color:#fff;font-weight:650}
+.copyCard{background:rgba(139,92,246,.10);border:1px solid rgba(167,139,250,.35);border-radius:14px;padding:13px 15px;margin:0 0 12px;cursor:pointer;position:relative}
+.copyCard:active{background:rgba(139,92,246,.2)}
+.copyCard .hint2{display:block;font-size:11px;color:var(--acc2);margin-top:8px;font-weight:600;letter-spacing:.4px}
+.cursor{display:inline-block;width:8px;height:16px;background:var(--acc2);border-radius:2px;vertical-align:-2px;animation:b 1s infinite}
 .actions{display:flex;gap:4px;margin-top:9px}
 .actions button{padding:6px 9px;border-radius:8px;border:none;background:transparent;color:var(--mut);font-size:14px;cursor:pointer}
 .actions button:active{background:var(--panel2)}
@@ -234,13 +242,70 @@ function emptyState(){
   d.querySelectorAll(".card").forEach(c=>c.onclick=()=>{ textEl.value=c.dataset.q; send(); });
   return d;
 }
-function msgEl(m){
+
+/* ---------- markdown (GPT-style) ---------- */
+function esc(t){ return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function inline(t){
+  return esc(t)
+    .replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>")
+    .replace(/(^|[^*])\*([^*\n]+)\*/g,"$1<em>$2</em>")
+    .replace(/`([^`]+)`/g,"$1");
+}
+function renderMarkdown(text){
+  const lines=text.split("\n"); let html="", list=null;
+  const closeList=()=>{ if(list){ html+="</"+list+">"; list=null; } };
+  for(let raw of lines){
+    const line=raw.trim();
+    if(!line){ closeList(); continue; }
+    if(line==="---"){ closeList(); continue; }
+    if(/^#{1,4}\s/.test(line)){ closeList(); html+="<h4>"+inline(line.replace(/^#{1,4}\s*/,""))+"</h4>"; continue; }
+    if(line.startsWith(">")){
+      closeList();
+      const q=line.replace(/^>\s*/,"").replace(/^["“]|["”]$/g,"");
+      html+='<div class="copyCard" data-copy="'+esc(q).replace(/"/g,"&quot;")+'">'+inline(q)+'<span class="hint2">TAP TO COPY</span></div>';
+      continue;
+    }
+    const num=line.match(/^\d+[.)]\s+(.*)/);
+    if(num){ if(list!=="ol"){ closeList(); html+="<ol>"; list="ol"; } html+="<li>"+inline(num[1])+"</li>"; continue; }
+    const bul=line.match(/^[-•]\s+(.*)/);
+    if(bul){ if(list!=="ul"){ closeList(); html+="<ul>"; list="ul"; } html+="<li>"+inline(bul[1])+"</li>"; continue; }
+    closeList();
+    html+="<p>"+inline(line)+"</p>";
+  }
+  closeList();
+  return html;
+}
+function wireCopyCards(el){
+  el.querySelectorAll(".copyCard").forEach(card=>{
+    card.onclick=()=>{
+      navigator.clipboard.writeText(card.dataset.copy).then(()=>{
+        const h=card.querySelector(".hint2"); if(h){ h.innerText="✓ COPIED"; setTimeout(()=>h.innerText="TAP TO COPY",1600); }
+      });
+    };
+  });
+}
+
+function msgEl(m, animate){
   if(m.role==="user"){
     const d=document.createElement("div"); d.className="user"; d.innerText=m.content; return d;
   }
   const row=document.createElement("div"); row.className="botRow";
   const img=document.createElement("img"); img.src="icon.png";
-  const d=document.createElement("div"); d.className="bot"; d.innerText=m.content;
+  const d=document.createElement("div"); d.className="bot";
+  if(animate){
+    const words=m.content.split(/(\s+)/); let i=0;
+    const tick=()=>{
+      i=Math.min(words.length, i+3);
+      d.innerHTML=renderMarkdown(words.slice(0,i).join(""))+(i<words.length?'<span class="cursor"></span>':"");
+      wireCopyCards(d);
+      chatEl.scrollTop=chatEl.scrollHeight;
+      if(i<words.length) setTimeout(tick, 28);
+    };
+    tick();
+  }else{
+    d.innerHTML=renderMarkdown(m.content);
+    wireCopyCards(d);
+  }
   const a=document.createElement("div"); a.className="actions";
   const cp=document.createElement("button"); cp.innerText="⧉"; cp.title="Copy";
   cp.onclick=()=>navigator.clipboard.writeText(m.content).then(()=>{cp.innerText="✓";setTimeout(()=>cp.innerText="⧉",1500);});
@@ -254,11 +319,11 @@ function msgEl(m){
   d.appendChild(a); row.appendChild(img); row.appendChild(d);
   return row;
 }
-function renderChat(){
+function renderChat(animateLast){
   chatEl.innerHTML="";
   const c=activeChat();
   if(!c || !c.messages.length){ chatEl.appendChild(emptyState()); return; }
-  c.messages.forEach(m=>chatEl.appendChild(msgEl(m)));
+  c.messages.forEach((m,idx)=>chatEl.appendChild(msgEl(m, animateLast && idx===c.messages.length-1 && m.role==='assistant')));
   chatEl.scrollTop=chatEl.scrollHeight;
 }
 function newChat(){
@@ -322,7 +387,7 @@ async function send(){
     load.remove();
     c.messages.push({role:"assistant",content:"Network error 😅 Check your internet and try again."});
   }
-  c.updated=Date.now(); saveChats(chats); renderChat(); sending=false;
+  c.updated=Date.now(); saveChats(chats); renderChat(true); sending=false;
 }
 textEl.addEventListener("keydown",e=>{ if(e.key==="Enter") send(); });
 
