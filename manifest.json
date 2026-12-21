@@ -1,24 +1,24 @@
 {
   "name": "ReplyShastra AI",
   "short_name": "ReplyShastra",
-  "start_url": "/",
-  "scope": "/",
+  "description": "AI relationship coach - sahi reply, sahi time par",
+  "start_url": "app.html",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#050008",
-  "theme_color": "#7b2cff",
-  "orientation": "portrait",
+  "background_color": "#09090e",
+  "theme_color": "#09090e",
   "icons": [
     {
       "src": "icon.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "icon.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }

@@ -7,6 +7,10 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#09090e">
 <link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ReplyShastra">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -152,8 +156,6 @@ body{background:var(--bg);color:var(--txt);height:100dvh;overflow:hidden}
   </div>
 </div>
 
-<audio id="sendSound" src="send.mp3"></audio>
-<audio id="replySound" src="reply.mp3"></audio>
 
 <script>
 firebase.initializeApp({
@@ -164,7 +166,7 @@ appId: "1:346754998835:web:ecca09c1bb98a5f9a7f946"
 });
 const auth = firebase.auth();
 const API_URL = "https://replyshastra-api.adityarawat403.workers.dev/chat";
-const DAILY_FREE_LIMIT = 15;
+const DAILY_FREE_LIMIT = 30;
 const chatEl = document.getElementById("chat");
 const textEl = document.getElementById("text");
 const menu = document.getElementById("menu");
@@ -346,9 +348,6 @@ function ensureChat(){
   return c;
 }
 
-let soundEnabled=false;
-document.body.addEventListener("click",()=>{soundEnabled=true;},{once:true});
-const sendSound=document.getElementById("sendSound"), replySound=document.getElementById("replySound");
 let sending=false;
 
 async function send(){
@@ -356,11 +355,14 @@ async function send(){
   if(!msg || sending) return;
   const c=ensureChat();
   if(usedToday()>=DAILY_FREE_LIMIT){
-    c.messages.push({role:"assistant",content:"You've used today's "+DAILY_FREE_LIMIT+" free replies. Come back tomorrow, or go Premium for unlimited 💎"});
-    saveChats(chats); renderChat(); return;
+    c.messages.push({role:"user",content:msg});
+    const last=c.messages[c.messages.length-2];
+    if(!last || !String(last.content).includes("free replies")){
+      c.messages.push({role:"assistant",content:"Aaj ke "+DAILY_FREE_LIMIT+" free replies ho gaye yr 😅 Kal phir baat karte hain, ya Premium le lo unlimited ke liye 💎"});
+    }
+    textEl.value=""; saveChats(chats); renderChat(); return;
   }
   sending=true;
-  if(soundEnabled){ sendSound.currentTime=0; sendSound.play().catch(()=>{}); }
   const history=c.messages.slice(-8).map(m=>({role:m.role,content:m.content}));
   c.messages.push({role:"user",content:msg});
   if(c.title==="New chat"||c.title==="New Chat") c.title=msg.slice(0,42);
@@ -380,7 +382,6 @@ async function send(){
     load.remove();
     if(res.ok && data.reply){
       localStorage.setItem(todayKey(),String(usedToday()+1));
-      if(soundEnabled){ replySound.currentTime=0; replySound.play().catch(()=>{}); }
       c.messages.push({role:"assistant",content:data.reply});
     }else{
       c.messages.push({role:"assistant",content:"AI is busy right now 😅 Try again in a minute."});
