@@ -263,7 +263,7 @@ function renderMarkdown(text){
     if(/^#{1,4}\s/.test(line)){ closeList(); html+="<h4>"+inline(line.replace(/^#{1,4}\s*/,""))+"</h4>"; continue; }
     if(line.startsWith(">")){
       closeList();
-      const q=line.replace(/^>\s*/,"").replace(/^["“]|["”]$/g,"");
+      const q=line.replace(/^>\s*/,"").replace(/\*\*/g,"").replace(/^["“]|["”]$/g,"");
       html+='<div class="copyCard" data-copy="'+esc(q).replace(/"/g,"&quot;")+'">'+inline(q)+'<span class="hint2">TAP TO COPY</span></div>';
       continue;
     }
