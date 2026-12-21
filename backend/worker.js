@@ -363,7 +363,7 @@ export default {
     for (const [name, fn] of providers) {
       try {
         const reply = await fn();
-        return json({ reply, provider: name }, 200, origin);
+        return json({ reply: cleanReply(reply, profile), provider: name }, 200, origin);
       } catch (e) {
         // agla free provider try karo
       }
