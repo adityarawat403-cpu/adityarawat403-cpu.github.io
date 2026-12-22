@@ -2,14 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>ReplyShastra AI</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#09090e">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="ReplyShastra">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -18,7 +18,8 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}
 :root{--bg:#09090e;--panel:#101018;--panel2:#171722;--line:rgba(255,255,255,.08);--txt:#f5f5f7;--mut:#9a9aa8;--acc:#8b5cf6;--acc2:#a78bfa}
-body{background:var(--bg);color:var(--txt);height:100dvh;overflow:hidden;position:fixed;inset:0;width:100%}
+html,body{width:100%;max-width:100vw;overflow-x:hidden}
+body{background:var(--bg);color:var(--txt);height:100dvh;overflow:hidden;position:fixed;inset:0}
 .header{position:fixed;top:0;left:0;right:0;height:calc(58px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);display:flex;align-items:center;gap:10px;padding:0 14px;background:rgba(9,9,14,.85);backdrop-filter:blur(16px);z-index:60}
 .iconBtn{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--panel);color:var(--txt);font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:16px;letter-spacing:-.2px}
@@ -43,7 +44,7 @@ body{background:var(--bg);color:var(--txt);height:100dvh;overflow:hidden;positio
 .profileRow .nm{font-size:14px;font-weight:600}
 .profileRow .pl{font-size:12px;color:var(--mut)}
 #menuOverlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;z-index:50}
-.chatbox{position:fixed;top:calc(58px + env(safe-area-inset-top));bottom:86px;left:0;right:0;overflow-y:auto;scroll-behavior:smooth;padding:20px 16px;display:flex;flex-direction:column;gap:18px;max-width:760px;margin:0 auto;width:100%}
+.chatbox{position:fixed;top:calc(58px + env(safe-area-inset-top));bottom:86px;left:0;right:0;width:100%;overflow-y:auto;scroll-behavior:smooth;padding:20px 16px;display:flex;flex-direction:column;gap:18px;max-width:760px;margin:0 auto;width:100%}
 @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .user{animation:fadeUp .35s ease;align-self:flex-end;max-width:82%;background:#23232f;padding:11px 15px;border-radius:20px;border-bottom-right-radius:7px;font-size:15px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
 .botRow{display:flex;gap:11px;align-items:flex-start;animation:fadeUp .35s ease}
@@ -73,7 +74,7 @@ body{background:var(--bg);color:var(--txt);height:100dvh;overflow:hidden;positio
 .inputWrap{position:fixed;bottom:0;left:0;right:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
 .inputArea{max-width:760px;margin:0 auto;display:flex;gap:9px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:26px;padding:6px 6px 6px 18px;transition:border-color .25s ease,box-shadow .25s ease}
 .inputArea:focus-within{border-color:rgba(167,139,250,.55);box-shadow:0 0 0 4px rgba(139,92,246,.12)}
-.inputArea input{flex:1;background:transparent;border:none;outline:none;color:var(--txt);font-size:15px;padding:9px 0}
+.inputArea input{flex:1;min-width:0;background:transparent;border:none;outline:none;color:var(--txt);font-size:16px;padding:9px 0}
 .inputArea input::placeholder{color:#6f6f7e}
 .sendBtn{width:40px;height:40px;border:none;border-radius:50%;background:#f5f5f7;color:#0b0614;font-size:16px;font-weight:700;cursor:pointer;flex-shrink:0}
 .hint{text-align:center;font-size:11px;color:#5d5d6b;margin-top:8px}
@@ -86,7 +87,7 @@ body{background:var(--bg);color:var(--txt);height:100dvh;overflow:hidden;positio
 .sheet h2{font-size:19px;letter-spacing:-.3px}
 .sheet .sub{color:var(--mut);font-size:13px;line-height:1.55;margin:6px 0 18px}
 .sheet label{font-size:12.5px;font-weight:600;color:var(--mut);display:block;margin:14px 0 6px}
-.sheet input,.sheet select{width:100%;padding:13px 14px;border-radius:13px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font-size:15px;outline:none}
+.sheet input,.sheet select{width:100%;padding:13px 14px;border-radius:13px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font-size:16px;outline:none}
 .sheet .save{width:100%;margin-top:22px;padding:14px;border:none;border-radius:14px;background:linear-gradient(135deg,#a78bfa,#7c3aed);color:#fff;font-weight:700;font-size:15px;cursor:pointer}
 .sheet .links{display:flex;gap:16px;justify-content:center;margin-top:18px;flex-wrap:wrap}
 .sheet .links a{color:var(--mut);font-size:13px;text-decoration:none}
@@ -461,7 +462,13 @@ function openSubscription(){ alert("💎 Premium ₹99/month — coming soon"); 
 let deferredPrompt;
 window.addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); deferredPrompt=e; });
 function installApp(){ if(deferredPrompt) deferredPrompt.prompt(); else alert("📲 Browser menu → Add to Home Screen"); }
-if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.register("sw.js").then(reg=>{ reg.update(); });
+  let refreshed=false;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{
+    if(refreshed) return; refreshed=true; location.reload();
+  });
+}
 renderChat();
 </script>
 </body>
