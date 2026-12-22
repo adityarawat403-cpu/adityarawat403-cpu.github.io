@@ -287,6 +287,31 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders(origin) });
     }
     const url = new URL(request.url);
+
+    // ---- /sync : chats + memory account ke saath cloud par ----
+    if (url.pathname === "/sync" && (request.method === "GET" || request.method === "POST")) {
+      const authHeader = request.headers.get("Authorization") || "";
+      const token = authHeader.replace(/^Bearer\s+/i, "");
+      let user;
+      try {
+        user = await verifyFirebaseToken(token, env.FIREBASE_PROJECT_ID || "replyshastra");
+      } catch (e) {
+        return json({ error: "Login phir se karo." }, 401, origin);
+      }
+      if (!env.RS_KV) return json({ error: "Sync setup ho raha hai." }, 503, origin);
+      const key = "user:" + user.sub;
+      if (request.method === "GET") {
+        const data = await env.RS_KV.get(key);
+        if (!data) return json({ error: "no data" }, 404, origin);
+        return json({ payload: data }, 200, origin);
+      }
+      const body = await request.json().catch(() => ({}));
+      const payload = String(body.payload || "");
+      if (!payload || payload.length > 900000) return json({ error: "Data galat hai." }, 400, origin);
+      await env.RS_KV.put(key, payload);
+      return json({ ok: true }, 200, origin);
+    }
+
     if (request.method !== "POST" || url.pathname !== "/chat") {
       return json({ error: "Not found" }, 404, origin);
     }
