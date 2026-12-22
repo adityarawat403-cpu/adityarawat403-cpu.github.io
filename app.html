@@ -107,7 +107,7 @@ body{background:var(--bg);color:var(--txt);height:100dvh;overflow:hidden;positio
   </div>
   <div class="profileRow" onclick="openSettings()">
     <div class="avatar" id="avatarLetter">A</div>
-    <div><div class="nm" id="profileName">Guest</div><div class="pl">Free plan · Settings</div></div>
+    <div><div class="nm" id="profileName">Guest</div><div class="pl">Free plan · Settings · <span id="appVer"></span></div></div>
   </div>
 </div>
 <div id="menuOverlay"></div>
@@ -245,6 +245,8 @@ rsMsgBox.addEventListener("keydown", e=>{
   if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); send(); }
 });
 
+const APP_VERSION="v1.2";
+document.getElementById("appVer").textContent=APP_VERSION;
 let menuOpen=false;
 function toggleMenu(force){
   menuOpen = force!==undefined ? force : !menuOpen;
