@@ -135,16 +135,18 @@ body{background:var(--bg);color:var(--txt);height:100dvh;overflow:hidden;positio
     <div class="sub">Tell ReplyShastra once — it will remember you in every conversation.</div>
     <label>Your name</label>
     <input id="pfName" placeholder="Your name">
-    <label>Her name</label>
-    <input id="pfPartner" placeholder="Crush / girlfriend's name">
-    <label>She is your</label>
+    <label>Partner's name</label>
+    <input id="pfPartner" placeholder="Crush / partner's name">
+    <label>They are your</label>
     <select id="pfRelation">
       <option value="">Select</option>
       <option>Crush</option>
       <option>Girlfriend</option>
+      <option>Boyfriend</option>
       <option>Ex</option>
       <option>Friend</option>
       <option>Wife</option>
+      <option>Husband</option>
     </select>
     <button class="save" onclick="saveSettings()">Save</button>
     <div class="links">
@@ -245,7 +247,7 @@ rsMsgBox.addEventListener("keydown", e=>{
   if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); send(); }
 });
 
-const APP_VERSION="v1.3";
+const APP_VERSION="v1.4";
 document.getElementById("appVer").textContent=APP_VERSION;
 let menuOpen=false;
 function toggleMenu(force){
