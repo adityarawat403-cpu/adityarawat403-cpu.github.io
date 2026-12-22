@@ -292,6 +292,7 @@ export default {
     if (url.pathname === "/sync" && (request.method === "GET" || request.method === "POST")) {
       const authHeader = request.headers.get("Authorization") || "";
       const token = authHeader.replace(/^Bearer\s+/i, "");
+      if (!token) return json({ error: "Login phir se karo." }, 401, origin);
       let user;
       try {
         user = await verifyFirebaseToken(token, env.FIREBASE_PROJECT_ID || "replyshastra");
