@@ -234,7 +234,6 @@ async function pushSync(now){
 }
 
 
-const rsMsgBox = document.getElementById("text");
 function autoGrow(){
   rsMsgBox.style.height = "auto";
   rsMsgBox.style.height = Math.min(rsMsgBox.scrollHeight, 120) + "px";
@@ -456,7 +455,6 @@ async function send(){
   }
   c.updated=Date.now(); saveChats(chats); renderChat(true); sending=false;
 }
-rsMsgBox.addEventListener("keydown",e=>{ if(e.key==="Enter") send(); });
 
 auth.onAuthStateChanged(user=>{
   if(!user){ window.location="login.html"; return; }
