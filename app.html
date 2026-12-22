@@ -18,7 +18,7 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}
 :root{--bg:#09090e;--panel:#101018;--panel2:#171722;--line:rgba(255,255,255,.08);--txt:#f5f5f7;--mut:#9a9aa8;--acc:#8b5cf6;--acc2:#a78bfa}
-body{background:var(--bg);color:var(--txt);height:100dvh;overflow:hidden}
+body{background:var(--bg);color:var(--txt);height:100dvh;overflow:hidden;position:fixed;inset:0;width:100%}
 .header{position:fixed;top:0;left:0;right:0;height:calc(58px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);display:flex;align-items:center;gap:10px;padding:0 14px;background:rgba(9,9,14,.85);backdrop-filter:blur(16px);z-index:60}
 .iconBtn{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--panel);color:var(--txt);font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:16px;letter-spacing:-.2px}
@@ -70,7 +70,7 @@ body{background:var(--bg);color:var(--txt);height:100dvh;overflow:hidden}
 .card .ic{font-size:18px}
 .card b{display:block;font-size:14px;margin:8px 0 3px}
 .card span{color:var(--mut);font-size:12.5px;line-height:1.45;display:block}
-.inputWrap{position:fixed;bottom:0;left:0;right:0;padding:10px 14px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
+.inputWrap{position:fixed;bottom:0;left:0;right:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
 .inputArea{max-width:760px;margin:0 auto;display:flex;gap:9px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:26px;padding:6px 6px 6px 18px;transition:border-color .25s ease,box-shadow .25s ease}
 .inputArea:focus-within{border-color:rgba(167,139,250,.55);box-shadow:0 0 0 4px rgba(139,92,246,.12)}
 .inputArea input{flex:1;background:transparent;border:none;outline:none;color:var(--txt);font-size:15px;padding:9px 0}
@@ -174,7 +174,7 @@ const menuOverlay = document.getElementById("menuOverlay");
 let currentUser = null;
 
 function loadChats(){ try{ return JSON.parse(localStorage.getItem("rs_chats_v1")||"[]"); }catch(e){ return []; } }
-function saveChats(c){ localStorage.setItem("rs_chats_v1", JSON.stringify(c.slice(0,50))); }
+function saveChats(c){ localStorage.setItem("rs_chats_v1", JSON.stringify(c.slice(0,50))); if(typeof pushSync==="function") pushSync(); }
 function loadProfile(){ try{ return JSON.parse(localStorage.getItem("rs_profile")||"{}"); }catch(e){ return {}; } }
 let chats = loadChats();
 let activeId = localStorage.getItem("rs_active") || null;
@@ -182,6 +182,54 @@ if(!chats.find(c=>c.id===activeId)) activeId = chats.length ? chats[0].id : null
 function activeChat(){ return chats.find(c=>c.id===activeId) || null; }
 function todayKey(){ return "rs_count_" + new Date().toISOString().slice(0,10); }
 function usedToday(){ return parseInt(localStorage.getItem(todayKey())||"0",10); }
+
+
+/* ---------- cloud sync: data account ke saath, icon delete ho toh bhi safe ---------- */
+const FS_BASE = "https://firestore.googleapis.com/v1/projects/replyshastra/databases/(default)/documents";
+let syncTimer = null, syncOK = false;
+async function fsToken(){ return currentUser ? await currentUser.getIdToken() : ""; }
+async function pullSync(){
+  if(!currentUser) return;
+  try{
+    const res = await fetch(FS_BASE + "/users/" + currentUser.uid,
+      { headers: { "Authorization": "Bearer " + await fsToken() } });
+    if(res.status === 404){ syncOK = true; pushSync(true); return; }
+    if(!res.ok) return;
+    const doc = await res.json();
+    const raw = doc.fields && doc.fields.payload && doc.fields.payload.stringValue;
+    if(!raw) return;
+    const cloud = JSON.parse(raw);
+    // chats merge: dono taraf ki chats, nayi wali jeetegi
+    const byId = {};
+    (cloud.chats||[]).forEach(c => byId[c.id] = c);
+    chats.forEach(c => { if(!byId[c.id] || (c.updated||0) > (byId[c.id].updated||0)) byId[c.id] = c; });
+    chats = Object.values(byId).sort((x,y)=>(y.updated||0)-(x.updated||0)).slice(0,50);
+    if(cloud.profile && (cloud.profile.name || cloud.profile.partner)){
+      const local = loadProfile();
+      if(!local.name && !local.partner) localStorage.setItem("rs_profile", JSON.stringify(cloud.profile));
+    }
+    if(!chats.find(c=>c.id===activeId)) activeId = chats.length ? chats[0].id : null;
+    localStorage.setItem("rs_chats_v1", JSON.stringify(chats));
+    localStorage.setItem("rs_active", activeId || "");
+    syncOK = true;
+    renderChat();
+  }catch(e){}
+}
+async function pushSync(now){
+  if(!currentUser) return;
+  clearTimeout(syncTimer);
+  const run = async () => {
+    try{
+      const payload = JSON.stringify({ chats: chats.filter(c=>c.messages.length), profile: loadProfile(), updatedAt: Date.now() });
+      const res = await fetch(FS_BASE + "/users/" + currentUser.uid + "?updateMask.fieldPaths=payload",
+        { method: "PATCH",
+          headers: { "Authorization": "Bearer " + await fsToken(), "Content-Type": "application/json" },
+          body: JSON.stringify({ fields: { payload: { stringValue: payload } } }) });
+      syncOK = res.ok;
+    }catch(e){ syncOK = false; }
+  };
+  if(now) run(); else syncTimer = setTimeout(run, 1500);
+}
 
 let menuOpen=false;
 function toggleMenu(force){
@@ -227,7 +275,7 @@ function openSettings(){
 function closeSettings(){ document.getElementById("settingsModal").style.display="none"; }
 function saveSettings(){
   localStorage.setItem("rs_profile", JSON.stringify({name:pfName.value.trim(),partner:pfPartner.value.trim(),relation:pfRelation.value}));
-  closeSettings(); renderChat();
+  closeSettings(); renderChat(); pushSync(true);
 }
 
 /* chat rendering */
@@ -402,6 +450,7 @@ auth.onAuthStateChanged(user=>{
     localStorage.setItem("rs_profile",JSON.stringify({name:user.displayName.split(" ")[0],partner:p.partner||"",relation:p.relation||""}));
   }
   renderChat();
+  pullSync();
 });
 function logout(){ auth.signOut().then(()=>window.location="login.html"); }
 function shareApp(){
