@@ -29,7 +29,7 @@ body{background:var(--bg);color:var(--txt);height:100dvh;overflow:hidden;positio
 .sideMenu{position:fixed;top:0;left:-310px;width:300px;max-width:87vw;height:100dvh;background:#0d0d15;padding:calc(16px + env(safe-area-inset-top)) 14px 16px;transition:.32s cubic-bezier(.3,.8,.3,1);z-index:100;border-right:1px solid var(--line);display:flex;flex-direction:column}
 .sideMenu .bigNew{width:100%;padding:13px;border:1px solid var(--line);border-radius:13px;background:var(--panel2);color:var(--txt);font-weight:600;font-size:14.5px;cursor:pointer;text-align:left;display:flex;gap:10px;align-items:center}
 .sideMenu h3{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:1.3px;color:var(--mut);margin:22px 6px 9px}
-#chatList{flex:1;overflow-y:auto}
+#chatList{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .chatItem{display:flex;align-items:center;gap:8px;padding:11px 12px;border-radius:11px;cursor:pointer;margin-bottom:3px;color:#d8d8e0}
 .chatItem.active{background:var(--panel2);color:#fff}
 .chatItem .t{flex:1;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -44,8 +44,9 @@ body{background:var(--bg);color:var(--txt);height:100dvh;overflow:hidden;positio
 .profileRow .nm{font-size:14px;font-weight:600}
 .profileRow .pl{font-size:12px;color:var(--mut)}
 #menuOverlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;z-index:50}
-.chatbox{position:fixed;top:calc(58px + env(safe-area-inset-top));bottom:86px;left:0;right:0;width:100%;overflow-y:auto;scroll-behavior:smooth;padding:20px 16px;display:flex;flex-direction:column;gap:18px;max-width:760px;margin:0 auto;width:100%}
+.chatbox{position:fixed;top:calc(58px + env(safe-area-inset-top));bottom:86px;left:0;right:0;width:100%;overflow-y:auto;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:20px 16px;display:flex;flex-direction:column;gap:18px;max-width:760px;margin:0 auto;width:100%}
 @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.chatbox>*{flex-shrink:0}
 .user{animation:fadeUp .35s ease;align-self:flex-end;max-width:82%;background:#23232f;padding:11px 15px;border-radius:20px;border-bottom-right-radius:7px;font-size:15px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
 .botRow{display:flex;gap:11px;align-items:flex-start;animation:fadeUp .35s ease}
 .botRow img{width:28px;height:28px;border-radius:9px;margin-top:1px;flex-shrink:0}
@@ -305,6 +306,7 @@ function inline(t){
     .replace(/`([^`]+)`/g,"$1");
 }
 function renderMarkdown(text){
+  text=text.replace(/\s>\s(?=[A-Z"“])/g,"\n> ");
   const lines=text.split("\n"); let html="", list=null;
   const closeList=()=>{ if(list){ html+="</"+list+">"; list=null; } };
   for(let raw of lines){

@@ -258,7 +258,7 @@ function cleanReply(text, profile) {
     [/\btu usko\b/gi, "tum usko"], [/\btu jo\b/gi, "tum jo"], [/\btu kis\b/gi, "tum kis"],
     [/\btu suggest\b/gi, "tum suggest"], [/\btu pasand\b/gi, "tum pasand"],
     [/\bbhej de\b/gi, "bhej do"], [/\btry kar\b/gi, "try karo"], [/\btime de\b/gi, "time do"],
-    [/\bkar le\b/gi, "kar lo"], [/\bde de\b/gi, "de do"], [/\brakh le\b/gi, "rakh lo"],
+    [/\bkar le\b/gi, "kar lo"], [/\bbata de\b/gi, "bata dena"], [/\bho ja\b/gi, "ho jao"], [/\bbol de\b/gi, "bol dena"], [/\bde de\b/gi, "de do"], [/\brakh le\b/gi, "rakh lo"],
     [/\bspecifically\b/gi, ""], [/\bspecific\b/gi, "khaas"],
     [/\bsincere\b/gi, "dil se"], [/\bapology\b/gi, "sorry"],
     [/\bover-sorry\b/gi, "zyada sorry"], [/\bperspective\b/gi, "nazar"],
