@@ -170,7 +170,7 @@ const auth = firebase.auth();
 const API_URL = "https://replyshastra-api.adityarawat403.workers.dev/chat";
 const DAILY_FREE_LIMIT = 30;
 const chatEl = document.getElementById("chat");
-const msgBox = document.getElementById("text");
+const rsMsgBox = document.getElementById("text");
 const menu = document.getElementById("menu");
 const menuOverlay = document.getElementById("menuOverlay");
 let currentUser = null;
@@ -234,15 +234,15 @@ async function pushSync(now){
 }
 
 
-const msgBox = document.getElementById("text");
+const rsMsgBox = document.getElementById("text");
 function autoGrow(){
-  msgBox.style.height = "auto";
-  msgBox.style.height = Math.min(msgBox.scrollHeight, 120) + "px";
+  rsMsgBox.style.height = "auto";
+  rsMsgBox.style.height = Math.min(rsMsgBox.scrollHeight, 120) + "px";
   const wrap = document.querySelector(".inputWrap");
   document.getElementById("chatbox").style.bottom = (wrap.offsetHeight + 14) + "px";
 }
-msgBox.addEventListener("input", autoGrow);
-msgBox.addEventListener("keydown", e=>{
+rsMsgBox.addEventListener("input", autoGrow);
+rsMsgBox.addEventListener("keydown", e=>{
   if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); send(); }
 });
 
@@ -424,14 +424,14 @@ async function send(){
     if(!last || !String(last.content).includes("free replies")){
       c.messages.push({role:"assistant",content:"Aaj ke "+DAILY_FREE_LIMIT+" free replies ho gaye yr 😅 Kal phir baat karte hain, ya Premium le lo unlimited ke liye 💎"});
     }
-    textEl.value=""; saveChats(chats); renderChat(); return;
+    textEl.value=""; autoGrow(); saveChats(chats); renderChat(); return;
   }
   sending=true;
   const history=c.messages.slice(-8).map(m=>({role:m.role,content:m.content}));
   c.messages.push({role:"user",content:msg});
   if(c.title==="New chat"||c.title==="New Chat") c.title=msg.slice(0,42);
   c.updated=Date.now(); chats.sort((a,b)=>b.updated-a.updated);
-  saveChats(chats); textEl.value=""; renderChat();
+  saveChats(chats); textEl.value=""; autoGrow(); renderChat();
 
   const load=document.createElement("div"); load.className="botRow";
   load.innerHTML='<img src="icon.png"><div class="bot"><span class="typing"><i></i><i></i><i></i></span></div>';
@@ -456,7 +456,7 @@ async function send(){
   }
   c.updated=Date.now(); saveChats(chats); renderChat(true); sending=false;
 }
-msgBox.addEventListener("keydown",e=>{ if(e.key==="Enter") send(); });
+rsMsgBox.addEventListener("keydown",e=>{ if(e.key==="Enter") send(); });
 
 auth.onAuthStateChanged(user=>{
   if(!user){ window.location="login.html"; return; }
