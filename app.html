@@ -73,10 +73,10 @@ body{background:var(--bg);color:var(--txt);height:100dvh;overflow:hidden;positio
 .card b{display:block;font-size:14px;margin:8px 0 3px}
 .card span{color:var(--mut);font-size:12.5px;line-height:1.45;display:block}
 .inputWrap{position:fixed;bottom:0;left:0;right:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
-.inputArea{max-width:760px;margin:0 auto;display:flex;gap:9px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:26px;padding:6px 6px 6px 18px;transition:border-color .25s ease,box-shadow .25s ease}
+.inputArea{max-width:760px;margin:0 auto;display:flex;gap:9px;align-items:flex-end;background:var(--panel2);border:1px solid var(--line);border-radius:26px;padding:6px 6px 6px 18px;transition:border-color .25s ease,box-shadow .25s ease}
 .inputArea:focus-within{border-color:rgba(167,139,250,.55);box-shadow:0 0 0 4px rgba(139,92,246,.12)}
-.inputArea input{flex:1;min-width:0;background:transparent;border:none;outline:none;color:var(--txt);font-size:16px;padding:9px 0}
-.inputArea input::placeholder{color:#6f6f7e}
+.inputArea textarea{flex:1;min-width:0;background:transparent;border:none;outline:none;color:var(--txt);font-size:16px;line-height:1.4;padding:9px 0;resize:none;max-height:120px;overflow-y:auto;font-family:inherit}
+.inputArea textarea::placeholder{color:#6f6f7e}
 .sendBtn{width:40px;height:40px;border:none;border-radius:50%;background:#f5f5f7;color:#0b0614;font-size:16px;font-weight:700;cursor:pointer;flex-shrink:0}
 .hint{text-align:center;font-size:11px;color:#5d5d6b;margin-top:8px}
 .typing{display:inline-flex;gap:5px;padding:6px 0}
@@ -123,7 +123,7 @@ body{background:var(--bg);color:var(--txt);height:100dvh;overflow:hidden;positio
 
 <div class="inputWrap">
   <div class="inputArea">
-    <input id="text" placeholder="Describe your situation..." autocomplete="off">
+    <textarea id="text" rows="1" placeholder="Describe your situation..." autocomplete="off"></textarea>
     <button class="sendBtn" onclick="send()">↑</button>
   </div>
   <div class="hint">ReplyShastra can make mistakes. Hinglish works too.</div>
@@ -232,6 +232,19 @@ async function pushSync(now){
   };
   if(now) run(); else syncTimer = setTimeout(run, 1500);
 }
+
+
+const textEl = document.getElementById("text");
+function autoGrow(){
+  textEl.style.height = "auto";
+  textEl.style.height = Math.min(textEl.scrollHeight, 120) + "px";
+  const wrap = document.querySelector(".inputWrap");
+  document.getElementById("chatbox").style.bottom = (wrap.offsetHeight + 14) + "px";
+}
+textEl.addEventListener("input", autoGrow);
+textEl.addEventListener("keydown", e=>{
+  if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); send(); }
+});
 
 let menuOpen=false;
 function toggleMenu(force){
