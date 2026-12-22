@@ -44,7 +44,7 @@ body{background:var(--bg);color:var(--txt);height:100dvh;overflow:hidden;positio
 .profileRow .nm{font-size:14px;font-weight:600}
 .profileRow .pl{font-size:12px;color:var(--mut)}
 #menuOverlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;z-index:50}
-.chatbox{position:fixed;top:calc(58px + env(safe-area-inset-top));bottom:86px;left:0;right:0;width:100%;overflow-y:auto;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:20px 16px;display:flex;flex-direction:column;gap:18px;max-width:760px;margin:0 auto;width:100%}
+.chatbox{position:fixed;top:calc(58px + env(safe-area-inset-top));bottom:calc(104px + env(safe-area-inset-bottom));left:0;right:0;width:100%;overflow-y:auto;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:20px 16px 28px;display:flex;flex-direction:column;gap:18px;max-width:760px;margin:0 auto;width:100%}
 @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .chatbox>*{flex-shrink:0}
 .user{animation:fadeUp .35s ease;align-self:flex-end;max-width:82%;background:#23232f;padding:11px 15px;border-radius:20px;border-bottom-right-radius:7px;font-size:15px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
