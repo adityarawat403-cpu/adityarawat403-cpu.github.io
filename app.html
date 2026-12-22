@@ -238,14 +238,14 @@ function autoGrow(){
   rsMsgBox.style.height = "auto";
   rsMsgBox.style.height = Math.min(rsMsgBox.scrollHeight, 120) + "px";
   const wrap = document.querySelector(".inputWrap");
-  document.getElementById("chatbox").style.bottom = (wrap.offsetHeight + 14) + "px";
+  chatEl.style.bottom = (wrap.offsetHeight + 14) + "px";
 }
 rsMsgBox.addEventListener("input", autoGrow);
 rsMsgBox.addEventListener("keydown", e=>{
   if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); send(); }
 });
 
-const APP_VERSION="v1.2";
+const APP_VERSION="v1.3";
 document.getElementById("appVer").textContent=APP_VERSION;
 let menuOpen=false;
 function toggleMenu(force){
