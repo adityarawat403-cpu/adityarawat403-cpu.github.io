@@ -76,8 +76,13 @@ Format:
   "Use if:", "Timing:". Say it in plain Hinglish, like talking.
 - Ready-to-send messages go on their own line starting with > like this:
   > Arru, kal mil nahi paaya, sorry yr. Dost ke kaam me phas gaya tha. Jab free ho bata dena, milte hain
-  The > line is ONLY for the exact message he will send her. Never put >
-  before your own explanation or note. No quotes, no bold inside the > line.
+  The > line is ONLY for the exact message he will send her, nothing else.
+  NEVER mix your explanation into the card - not before it, not after it,
+  not "agar casual chahiye to ye bhi try karo" inside a card. Your own
+  words go OUTSIDE cards, on separate lines. Two cards = two separate >
+  lines with a blank line between, no explanation sandwiched inside.
+  No quotes, no bold inside the > line. The card must be copy-paste ready
+  as-is: if he copies it, only the message for her goes.
 - Maximum 2 ready messages. First one is your best pick.
 - In Hinglish mode: pure Roman Hinglish, not even one Devanagari word.
   No corporate English: follow-up, validate, confrontational, sincere,
@@ -274,7 +279,11 @@ function cleanReply(text, profile) {
     [/\btu usko\b/gi, "tum usko"], [/\btu jo\b/gi, "tum jo"], [/\btu kis\b/gi, "tum kis"],
     [/\btu suggest\b/gi, "tum suggest"], [/\btu pasand\b/gi, "tum pasand"],
     [/\bbhej de\b/gi, "bhej do"], [/\btry kar\b/gi, "try karo"], [/\btime de\b/gi, "time do"],
-    [/\bkar le\b/gi, "kar lo"], [/\bbata de\b/gi, "bata dena"], [/\bho ja\b/gi, "ho jao"], [/\bbol de\b/gi, "bol dena"], [/\bde de\b/gi, "de do"], [/\brakh le\b/gi, "rakh lo"],
+    [/\bkar le\b/gi, "kar lo"], [/\bbata de\b/gi, "bata dena"], [/\bho ja\b/gi, "ho jao"], [/\bbol de\b/gi, "bol dena"], [/\bmat bana\b/gi, "mat banao"],
+    [/\bmaafi maang\b/gi, "maafi maango"], [/\bsuggest kar\b/gi, "suggest karo"],
+    [/\brakh de\b/gi, "rakh do"], [/\bintezar kar\b/gi, "intezar karo"],
+    [/\bgently\b/gi, "aaram se"], [/\bsilent rahe\b/gi, "chup rahe"],
+    [/\btry karo sakte ho\b/gi, "try kar sakte ho"], [/\bde de\b/gi, "de do"], [/\brakh le\b/gi, "rakh lo"],
     [/\bspecifically\b/gi, ""], [/\bspecific\b/gi, "khaas"],
     [/\bsincere\b/gi, "dil se"], [/\bapology\b/gi, "sorry"],
     [/\bover-sorry\b/gi, "zyada sorry"], [/\bperspective\b/gi, "nazar"],
