@@ -185,18 +185,18 @@ function usedToday(){ return parseInt(localStorage.getItem(todayKey())||"0",10);
 
 
 /* ---------- cloud sync: data account ke saath, icon delete ho toh bhi safe ---------- */
-const FS_BASE = "https://firestore.googleapis.com/v1/projects/replyshastra/databases/(default)/documents";
+const SYNC_URL = "https://replyshastra-api.adityarawat403.workers.dev/sync";
 let syncTimer = null, syncOK = false;
 async function fsToken(){ return currentUser ? await currentUser.getIdToken() : ""; }
 async function pullSync(){
   if(!currentUser) return;
   try{
-    const res = await fetch(FS_BASE + "/users/" + currentUser.uid,
+    const res = await fetch(SYNC_URL,
       { headers: { "Authorization": "Bearer " + await fsToken() } });
     if(res.status === 404){ syncOK = true; pushSync(true); return; }
     if(!res.ok) return;
     const doc = await res.json();
-    const raw = doc.fields && doc.fields.payload && doc.fields.payload.stringValue;
+    const raw = doc.payload;
     if(!raw) return;
     const cloud = JSON.parse(raw);
     // chats merge: dono taraf ki chats, nayi wali jeetegi
@@ -221,10 +221,10 @@ async function pushSync(now){
   const run = async () => {
     try{
       const payload = JSON.stringify({ chats: chats.filter(c=>c.messages.length), profile: loadProfile(), updatedAt: Date.now() });
-      const res = await fetch(FS_BASE + "/users/" + currentUser.uid + "?updateMask.fieldPaths=payload",
-        { method: "PATCH",
+      const res = await fetch(SYNC_URL,
+        { method: "POST",
           headers: { "Authorization": "Bearer " + await fsToken(), "Content-Type": "application/json" },
-          body: JSON.stringify({ fields: { payload: { stringValue: payload } } }) });
+          body: JSON.stringify({ payload: payload }) });
       syncOK = res.ok;
     }catch(e){ syncOK = false; }
   };
