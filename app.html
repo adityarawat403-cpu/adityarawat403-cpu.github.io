@@ -170,7 +170,7 @@ const auth = firebase.auth();
 const API_URL = "https://replyshastra-api.adityarawat403.workers.dev/chat";
 const DAILY_FREE_LIMIT = 30;
 const chatEl = document.getElementById("chat");
-const textEl = document.getElementById("text");
+const msgBox = document.getElementById("text");
 const menu = document.getElementById("menu");
 const menuOverlay = document.getElementById("menuOverlay");
 let currentUser = null;
@@ -234,15 +234,15 @@ async function pushSync(now){
 }
 
 
-const textEl = document.getElementById("text");
+const msgBox = document.getElementById("text");
 function autoGrow(){
-  textEl.style.height = "auto";
-  textEl.style.height = Math.min(textEl.scrollHeight, 120) + "px";
+  msgBox.style.height = "auto";
+  msgBox.style.height = Math.min(msgBox.scrollHeight, 120) + "px";
   const wrap = document.querySelector(".inputWrap");
   document.getElementById("chatbox").style.bottom = (wrap.offsetHeight + 14) + "px";
 }
-textEl.addEventListener("input", autoGrow);
-textEl.addEventListener("keydown", e=>{
+msgBox.addEventListener("input", autoGrow);
+msgBox.addEventListener("keydown", e=>{
   if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); send(); }
 });
 
@@ -456,7 +456,7 @@ async function send(){
   }
   c.updated=Date.now(); saveChats(chats); renderChat(true); sending=false;
 }
-textEl.addEventListener("keydown",e=>{ if(e.key==="Enter") send(); });
+msgBox.addEventListener("keydown",e=>{ if(e.key==="Enter") send(); });
 
 auth.onAuthStateChanged(user=>{
   if(!user){ window.location="login.html"; return; }
