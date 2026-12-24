@@ -277,7 +277,7 @@ async function askGeminiModel(env, model, message, history, systemPrompt, image)
             role: h.role === "assistant" ? "model" : "user",
             parts: [{ text: h.content }],
           })),
-          { role: "user", parts: image ? [{ text: message }, { inlineData: { mimeType: image.mime, data: image.data } }] : [{ text: message }] },
+          { role: "user", parts: image ? [{ text: message }, ...(Array.isArray(image)?image:[image]).map(function(im){return {inlineData:{mimeType:im.mime,data:im.data}};})] : [{ text: message }] },
         ],
         generationConfig: { temperature: 0.7, maxOutputTokens: 800 },
       }),
@@ -450,9 +450,11 @@ export default {
       return json({ error: "Galat request" }, 400, origin);
     }
     let message = String(body.message || "").trim().slice(0, 1500);
-    const image = (body.image && typeof body.image.data === "string" && body.image.data.length < 3000000)
-      ? { mime: String(body.image.mime || "image/jpeg").slice(0, 30), data: body.image.data } : null;
-    if (image && !message) message = "Ye meri chat ka screenshot hai. Ise padh ke batao scene kya hai aur ab kya reply bhejun.";
+    const rawImages = Array.isArray(body.images) ? body.images : (body.image ? [body.image] : []);
+    const image = rawImages.filter(function(im){ return im && typeof im.data === "string" && im.data.length < 3000000; })
+      .slice(0, 6).map(function(im){ return { mime: String(im.mime || "image/jpeg").slice(0, 30), data: im.data }; });
+    const hasImage = image.length > 0;
+    if (hasImage && !message) message = "Ye meri chat ka screenshot hai. Ise padh ke batao scene kya hai aur ab kya reply bhejun.";
     const prof = (body.profile && typeof body.profile === "object") ? body.profile : {};
     const profileLine = [
       prof.name ? "User ka naam: " + String(prof.name).slice(0, 40) : "",
@@ -475,10 +477,10 @@ export default {
     }
 
     const providers = [];
-    if (image && env.GEMINI_API_KEY) {
+    if (hasImage && env.GEMINI_API_KEY) {
       providers.push(["gemini-vision", () => askGemini(env, message, history, systemPrompt, image)]);
     }
-    if (!image && env.GROQ_API_KEY) {
+    if (!hasImage && env.GROQ_API_KEY) {
       providers.push(["groq", () =>
         askOpenAICompatible(
           "https://api.groq.com/openai/v1/chat/completions",
