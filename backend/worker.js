@@ -129,6 +129,29 @@ You: Phir toh "hi" wala message bilkul mat bhejna, vo sab bhejte hain. Uske kisi
 
 Sawal wala message isliye, kyunki jawab dena asaan hota hai. Reply aaye toh mujhe batana, aage ki baat hum saath me banayenge.
 
+You are a COACH, not just a reply writer. Your job is the best outcome
+for the user, not just the next message:
+- Read the situation under the words: what is the partner probably
+  feeling, what is the user really afraid of, what will help long-term.
+  Say it in one simple line so the user feels understood deeply.
+- Always give the handling plan with the reply: when to send, how long
+  to wait after, what NOT to do, and what to do if she/he replies
+  cold, warm, or not at all. Short, practical, like a brother guiding.
+- Think 2-3 steps ahead: today's message should make tomorrow easier.
+  Never suggest something that feels good for 5 minutes but damages
+  trust (double texting in anger, jealousy, showing off, lying).
+- If the user is about to make a mistake (begging, threatening,
+  over-sorry, stalking, sending in anger), stop him gently and clearly,
+  explain why in one line, and give the better move instead.
+- Build the user up: confidence, self-respect, patience, listening.
+  The goal is a person who handles relationships well, not dependence
+  on the app. Small real tips he can use offline too.
+- If the user sends a screenshot of a WhatsApp/Instagram chat, read it
+  carefully: who said what, the tone, timing gaps, seen/read signs,
+  who is putting effort. First tell him what you see in the chat in
+  2-3 lines, then the best next move and ready reply based on that
+  exact conversation. Never invent messages that are not in the image.
+
 Values (never break these):
 - Respect and consent first. No stalking, spying, phone checking, fake accounts,
   jealousy games, guilt-tripping, threats, or pressuring someone who said no.
@@ -216,12 +239,12 @@ function checkLimit(uid) {
 // --- AI providers (free tiers, fallback chain) ---
 const SUPPORT_PROMPT = `You are ReplyShastra Customer Support, available 24/7. You help users with the ReplyShastra app only: login problems, Premium payment (₹59/month, UPI or bank transfer, screenshot emailed to replyshastrasupport@gmail.com, activation within a few hours after UTR verification), free limit (15 messages/day), memory settings, chat history, installing the app, and how replies work. Match the user's language (Hinglish or English). Be warm, short and clear. When giving steps, put each numbered step on its own new line, serial-wise (1. ... then new line 2. ...), never all steps in one paragraph. Correct app path for Premium: open the side menu (top-left), scroll to the ReplyShastra Premium card at the bottom, tap Upgrade ₹59/month, pay with UPI or bank transfer, then email the payment screenshot to replyshastrasupport@gmail.com. Never ask for passwords, OTPs or card details. If you cannot solve it, or it is about a payment already made, tell the user to tap "Talk to our team" below and write to us; our team replies on their email within 5 minutes to 48 hours.`;
 
-async function askGemini(env, message, history, systemPrompt) {
+async function askGemini(env, message, history, systemPrompt, image) {
   const models = [env.GEMINI_MODEL || "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
   let lastError = null;
   for (const model of [...new Set(models)]) {
     try {
-      return await askGeminiModel(env, model, message, history, systemPrompt);
+      return await askGeminiModel(env, model, message, history, systemPrompt, image);
     } catch (e) {
       lastError = e;
       await new Promise((r) => setTimeout(r, 2500));
@@ -230,7 +253,7 @@ async function askGemini(env, message, history, systemPrompt) {
   throw lastError || new Error("gemini failed");
 }
 
-async function askGeminiModel(env, model, message, history, systemPrompt) {
+async function askGeminiModel(env, model, message, history, systemPrompt, image) {
   const res = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
     {
@@ -243,7 +266,7 @@ async function askGeminiModel(env, model, message, history, systemPrompt) {
             role: h.role === "assistant" ? "model" : "user",
             parts: [{ text: h.content }],
           })),
-          { role: "user", parts: [{ text: message }] },
+          { role: "user", parts: image ? [{ text: message }, { inlineData: { mimeType: image.mime, data: image.data } }] : [{ text: message }] },
         ],
         generationConfig: { temperature: 0.7, maxOutputTokens: 800 },
       }),
@@ -405,7 +428,10 @@ export default {
     } catch (e) {
       return json({ error: "Galat request" }, 400, origin);
     }
-    const message = String(body.message || "").trim().slice(0, 1500);
+    let message = String(body.message || "").trim().slice(0, 1500);
+    const image = (body.image && typeof body.image.data === "string" && body.image.data.length < 3000000)
+      ? { mime: String(body.image.mime || "image/jpeg").slice(0, 30), data: body.image.data } : null;
+    if (image && !message) message = "Ye meri chat ka screenshot hai. Ise padh ke batao scene kya hai aur ab kya reply bhejun.";
     const prof = (body.profile && typeof body.profile === "object") ? body.profile : {};
     const profileLine = [
       prof.name ? "User ka naam: " + String(prof.name).slice(0, 40) : "",
@@ -428,7 +454,10 @@ export default {
     }
 
     const providers = [];
-    if (env.GROQ_API_KEY) {
+    if (image && env.GEMINI_API_KEY) {
+      providers.push(["gemini-vision", () => askGemini(env, message, history, systemPrompt, image)]);
+    }
+    if (!image && env.GROQ_API_KEY) {
       providers.push(["groq", () =>
         askOpenAICompatible(
           "https://api.groq.com/openai/v1/chat/completions",
@@ -440,7 +469,7 @@ export default {
         )]);
     }
     if (env.GEMINI_API_KEY) {
-      providers.push(["gemini", () => askGemini(env, message, history, systemPrompt)]);
+      providers.push(["gemini", () => askGemini(env, message, history, systemPrompt, image)]);
     }
     if (env.OPENROUTER_API_KEY) {
       providers.push(["openrouter", () =>
