@@ -161,6 +161,25 @@ body{background:var(--bg);color:var(--txt);height:100dvh;overflow:hidden;positio
 </div>
 
 
+<div id="premiumModal" class="modal" onclick="if(event.target===this)closePremium()">
+  <div class="sheet" style="max-height:88dvh;overflow-y:auto">
+    <h2>💎 ReplyShastra Premium</h2>
+    <div class="sub"><b style="color:#fff;font-size:22px">₹59</b> / month — unlimited replies, poora mahina. Free plan mein roz 15 message milte hain.</div>
+    <button class="save" onclick="payUPI()">Pay ₹59 with UPI</button>
+    <div class="sub" style="margin-top:10px;text-align:center">Paytm, Google Pay, PhonePe, Navi, Pop — kisi bhi UPI app se ho jayega.</div>
+    <label>UPI ID (tap to copy)</label>
+    <input readonly value="adityarawat403-1@okaxis" onclick="copyText(this.value)">
+    <label>Bank transfer</label>
+    <div class="sub" style="background:var(--panel2);border:1px solid var(--line);border-radius:13px;padding:13px 14px;margin:0">
+      Name: Aditya Rawat<br>
+      Account: <span onclick="copyText('5846980738')" style="color:#fff;cursor:pointer">5846980738</span><br>
+      IFSC: <span onclick="copyText('KKBK0005171')" style="color:#fff;cursor:pointer">KKBK0005171</span>
+    </div>
+    <div class="sub" style="margin-top:14px">Payment ke baad screenshot apne registered email se <b style="color:#fff">adityarawat403@gmail.com</b> par bhej do — Premium tumhare account par chalu kar diya jayega.</div>
+    <button class="save" style="background:var(--panel2);border:1px solid var(--line)" onclick="closePremium()">Close</button>
+  </div>
+</div>
+
 <script>
 firebase.initializeApp({
 apiKey: "AIzaSyABlrB9kBCJV1YS-8t3SJrqHUfPqB-7lMo",
@@ -247,7 +266,7 @@ rsMsgBox.addEventListener("keydown", e=>{
   if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); send(); }
 });
 
-const APP_VERSION="v1.5";
+const APP_VERSION="v1.6";
 document.getElementById("appVer").textContent=APP_VERSION;
 let menuOpen=false;
 function toggleMenu(force){
@@ -475,7 +494,10 @@ function shareApp(){
   if(navigator.share) navigator.share({title:"ReplyShastra AI",text:"What should I reply to her? ReplyShastra AI knows 🔥",url:location.href});
   else alert("Sharing not supported");
 }
-function openSubscription(){ alert("💎 Premium ₹59/month — unlimited replies, jald aa raha hai"); }
+function openSubscription(){ document.getElementById("premiumModal").style.display="flex"; }
+function closePremium(){ document.getElementById("premiumModal").style.display="none"; }
+function payUPI(){ location.href="upi://pay?pa=adityarawat403-1@okaxis&pn=Aditya%20Rawat&am=59&cu=INR&tn=ReplyShastra%20Premium"; }
+function copyText(t){ if(navigator.clipboard) navigator.clipboard.writeText(t); }
 let deferredPrompt;
 window.addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); deferredPrompt=e; });
 function installApp(){ if(deferredPrompt) deferredPrompt.prompt(); else alert("📲 Browser menu → Add to Home Screen"); }
