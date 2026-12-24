@@ -97,18 +97,27 @@ body{background:var(--bg);color:var(--txt);height:100dvh;overflow:hidden;positio
 <body>
 
 <div id="menu" class="sideMenu">
-  <button class="bigNew" onclick="newChat()"><span>✎</span> New chat</button>
-  <h3>Recents</h3>
+  <div class="profileRow" onclick="openSettings()" style="border-top:none;padding-top:4px">
+    <div class="avatar" id="avatarLetter">A</div>
+    <div><div class="nm" id="profileName">Guest</div><div class="pl" id="planLine">Free plan · <span id="appVer"></span></div></div>
+  </div>
+  <button onclick="toggleSettingsDrop()" style="display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:none;color:var(--txt);font-size:15px;font-weight:600;padding:14px 6px;cursor:pointer">⚙️ Settings <span id="settingsArrow">▾</span></button>
+  <div id="settingsDrop" style="display:none;padding:0 6px 8px">
+    <a href="terms.html" style="display:block;color:var(--mut);text-decoration:none;padding:10px 4px;font-size:14.5px">Terms</a>
+    <a href="privacy.html" style="display:block;color:var(--mut);text-decoration:none;padding:10px 4px;font-size:14.5px">Privacy</a>
+    <a href="about.html" style="display:block;color:var(--mut);text-decoration:none;padding:10px 4px;font-size:14.5px">About</a>
+    <a href="#" onclick="shareApp();return false;" style="display:block;color:var(--mut);text-decoration:none;padding:10px 4px;font-size:14.5px">Share</a>
+    <a href="#" onclick="installApp();return false;" style="display:block;color:var(--mut);text-decoration:none;padding:10px 4px;font-size:14.5px">Install app</a>
+    <a href="mailto:adityarawat403@gmail.com?subject=ReplyShastra%20Support" style="display:block;color:var(--mut);text-decoration:none;padding:10px 4px;font-size:14.5px">🎧 Customer Support</a>
+    <a href="#" onclick="logout();return false;" style="display:block;color:#ff4d4d;font-weight:800;text-decoration:none;padding:12px 4px;font-size:15px">Log out</a>
+  </div>
+  <button class="bigNew" onclick="newChat()"><span>＋</span> New chat</button>
+  <h3>Chat history</h3>
   <div id="chatList"></div>
   <div class="upgrade">
     <b>✦ ReplyShastra Premium</b>
     <p id="usageText">Unlimited replies, longer memory and priority AI.</p>
     <button onclick="openSubscription()">Upgrade — ₹59/month</button>
-  </div>
-  <a href="mailto:adityarawat403@gmail.com?subject=ReplyShastra%20Support" style="display:flex;align-items:center;gap:10px;color:var(--txt);text-decoration:none;padding:12px 6px;font-size:14.5px;font-weight:600">🎧 Customer Support</a>
-  <div class="profileRow" onclick="openSettings()">
-    <div class="avatar" id="avatarLetter">A</div>
-    <div><div class="nm" id="profileName">Guest</div><div class="pl">Free plan · Settings · <span id="appVer"></span></div></div>
   </div>
 </div>
 <div id="menuOverlay"></div>
@@ -268,7 +277,7 @@ rsMsgBox.addEventListener("keydown", e=>{
   if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); send(); }
 });
 
-const APP_VERSION="v1.8";
+const APP_VERSION="v1.9";
 document.getElementById("appVer").textContent=APP_VERSION;
 let menuOpen=false;
 function toggleMenu(force){
@@ -506,9 +515,10 @@ async function checkPremium(){
     const r=await fetch("https://replyshastra-api.adityarawat403.workers.dev/premium",{headers:{Authorization:"Bearer "+t}});
     const d=await r.json();
     IS_PREMIUM=!!d.premium;
-    if(IS_PREMIUM){ const el=document.querySelector(".premiumCard button"); if(el) el.textContent="Premium active 💎"; }
+    if(IS_PREMIUM){ const pl=document.getElementById("planLine"); if(pl) pl.innerHTML="Premium 💎 · "+APP_VERSION; }
   }catch(e){}
 }
+function toggleSettingsDrop(){ const d=document.getElementById("settingsDrop"); const open=d.style.display!=="none"; d.style.display=open?"none":"block"; document.getElementById("settingsArrow").textContent=open?"▾":"▴"; }
 function logout(){ auth.signOut().then(()=>window.location="login.html"); }
 function shareApp(){
   if(navigator.share) navigator.share({title:"ReplyShastra AI",text:"What should I reply to her? ReplyShastra AI knows 🔥",url:location.href});
