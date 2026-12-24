@@ -315,6 +315,20 @@ function cleanReply(text, profile) {
   return r.trim();
 }
 
+
+async function premiumStatus(user){
+  try{
+    if(!user || !user.email) return {premium:false};
+    const res=await fetch("https://raw.githubusercontent.com/adityarawat403-cpu/adityarawat403-cpu.github.io/main/premium.json",{cf:{cacheTtl:60}});
+    if(!res.ok) return {premium:false};
+    const list=await res.json();
+    const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(user.email.toLowerCase().trim()));
+    const hash=[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
+    const hit=list.find(x=>x.h===hash && x.until>Date.now());
+    return hit?{premium:true,until:hit.until}:{premium:false};
+  }catch(e){return {premium:false};}
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
@@ -322,6 +336,17 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders(origin) });
     }
     const url = new URL(request.url);
+
+
+    if (url.pathname === "/premium" && request.method === "GET") {
+      const authHeader = request.headers.get("Authorization") || "";
+      const token = authHeader.replace(/^Bearer\s+/i, "");
+      if (!token) return json({ premium:false }, 401, origin);
+      let user=null;
+      try{ user=await verifyFirebaseToken(token, env.FIREBASE_PROJECT_ID || "replyshastra"); }catch(e){}
+      if(!user) return json({ premium:false }, 401, origin);
+      return json(await premiumStatus(user), 200, origin);
+    }
 
     // ---- /sync : chats + memory account ke saath cloud par ----
     if (url.pathname === "/sync" && (request.method === "GET" || request.method === "POST")) {

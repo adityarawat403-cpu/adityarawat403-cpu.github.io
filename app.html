@@ -164,9 +164,9 @@ body{background:var(--bg);color:var(--txt);height:100dvh;overflow:hidden;positio
 <div id="premiumModal" class="modal" onclick="if(event.target===this)closePremium()">
   <div class="sheet" style="max-height:88dvh;overflow-y:auto">
     <h2>💎 ReplyShastra Premium</h2>
-    <div class="sub"><b style="color:#fff;font-size:22px">₹59</b> / month — unlimited replies, poora mahina. Free plan mein roz 15 message milte hain.</div>
+    <div class="sub"><b style="color:#fff;font-size:22px">₹59</b> / month — unlimited replies for a full month. The free plan includes 15 messages a day.</div>
     <button class="save" onclick="payUPI()">Pay ₹59 with UPI</button>
-    <div class="sub" style="margin-top:10px;text-align:center">Paytm, Google Pay, PhonePe, Navi, Pop — kisi bhi UPI app se ho jayega.</div>
+    <div class="sub" style="margin-top:10px;text-align:center">Works with Paytm, Google Pay, PhonePe, Navi, Pop and every UPI app.</div>
     <label>UPI ID (tap to copy)</label>
     <input readonly value="adityarawat403-1@okaxis" onclick="copyText(this.value)">
     <label>Bank transfer</label>
@@ -175,7 +175,7 @@ body{background:var(--bg);color:var(--txt);height:100dvh;overflow:hidden;positio
       Account: <span onclick="copyText('5846980738')" style="color:#fff;cursor:pointer">5846980738</span><br>
       IFSC: <span onclick="copyText('KKBK0005171')" style="color:#fff;cursor:pointer">KKBK0005171</span>
     </div>
-    <div class="sub" style="margin-top:14px">Payment ke baad screenshot apne registered email se <b style="color:#fff">adityarawat403@gmail.com</b> par bhej do — Premium tumhare account par chalu kar diya jayega.</div>
+    <div class="sub" style="margin-top:14px">After payment, email your screenshot from your registered email to <b style="color:#fff">adityarawat403@gmail.com</b> — Premium will be activated on your account within a few hours.</div>
     <button class="save" style="background:var(--panel2);border:1px solid var(--line)" onclick="closePremium()">Close</button>
   </div>
 </div>
@@ -190,6 +190,7 @@ appId: "1:346754998835:web:ecca09c1bb98a5f9a7f946"
 const auth = firebase.auth();
 const API_URL = "https://replyshastra-api.adityarawat403.workers.dev/chat";
 const DAILY_FREE_LIMIT = 15;
+let IS_PREMIUM=false;
 const chatEl = document.getElementById("chat");
 const rsMsgBox = document.getElementById("text");
 const menu = document.getElementById("menu");
@@ -266,7 +267,7 @@ rsMsgBox.addEventListener("keydown", e=>{
   if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); send(); }
 });
 
-const APP_VERSION="v1.6";
+const APP_VERSION="v1.7";
 document.getElementById("appVer").textContent=APP_VERSION;
 let menuOpen=false;
 function toggleMenu(force){
@@ -440,7 +441,7 @@ async function send(){
   const msg=rsMsgBox.value.trim();
   if(!msg || sending) return;
   const c=ensureChat();
-  if(usedToday()>=DAILY_FREE_LIMIT){
+  if(!IS_PREMIUM && usedToday()>=DAILY_FREE_LIMIT){
     c.messages.push({role:"user",content:msg});
     const last=c.messages[c.messages.length-2];
     if(!last || !String(last.content).includes("free replies")){
@@ -488,7 +489,18 @@ auth.onAuthStateChanged(user=>{
   }
   renderChat();
   pullSync();
+  checkPremium();
 });
+
+async function checkPremium(){
+  try{
+    const t=await currentUser.getIdToken();
+    const r=await fetch("https://replyshastra-api.adityarawat403.workers.dev/premium",{headers:{Authorization:"Bearer "+t}});
+    const d=await r.json();
+    IS_PREMIUM=!!d.premium;
+    if(IS_PREMIUM){ const el=document.querySelector(".premiumCard button"); if(el) el.textContent="Premium active 💎"; }
+  }catch(e){}
+}
 function logout(){ auth.signOut().then(()=>window.location="login.html"); }
 function shareApp(){
   if(navigator.share) navigator.share({title:"ReplyShastra AI",text:"What should I reply to her? ReplyShastra AI knows 🔥",url:location.href});
