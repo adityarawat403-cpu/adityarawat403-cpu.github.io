@@ -316,13 +316,18 @@ async function askOpenAICompatible(url, apiKey, model, message, history, systemP
 /* Last-mile cleanup: free models slip on tu/banned words, fix deterministically */
 
 function stripCardAdvice(text){
-  return String(text||"").split("\n").map(function(line){
-    if(!line.trim().startsWith(">")) return line;
-    let body=line.replace(/^\s*>\s?/,""); body=body.split(/\b(Ye bhej|Isko bhej|Phone rakh|Wait kar|Patience rakh)\b/i)[0].trim();
-    const parts=body.split(/(?<=[.!?])\s+/);
-    const kept=parts.filter(function(p){ return !/(ye bhej|isko bhej|phone rakh|wait kar|patience|reply na aaye|chup rahe|side me rakh|der baad bhej|shaam tak|kal subah tak)/i.test(p); });
-    return "> " + (kept.join(" ").trim() || body.trim());
-  }).join("\n");
+  const out=[];
+  String(text||"").split("\n").forEach(function(line){
+    if(!line.trim().startsWith(">")){ out.push(line); return; }
+    let body=line.replace(/^\s*>\s?/,"");
+    const m=body.match(/\b(Plan\s*:|Ye bhej|Isko bhej|Abhi phone|Phone rakh|Phone side|Wait kar|Patience rakh|Uske reply ka|Message ko thoda)/i);
+    if(m && m.index>10){
+      out.push("> "+body.slice(0,m.index).trim());
+      out.push("");
+      out.push(body.slice(m.index).trim());
+    } else out.push(line);
+  });
+  return out.join("\n");
 }
 function cleanReply(text, profile) {
   let r = stripCardAdvice(String(text || ""));
