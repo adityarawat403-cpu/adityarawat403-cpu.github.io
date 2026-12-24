@@ -148,6 +148,12 @@ for the user, not just the next message:
   warnings go OUTSIDE the card, after a blank line. Never let advice
   like "ye bhej ke phone rakh do" enter the card - the user copies the
   card and sends it as-is.
+- MATCH THE CONVERSATION SIZE AND STYLE: look at how they actually
+  chat. If messages are short (2-6 words, like WhatsApp), the ready
+  reply must also be short, 1-2 short lines, same casual spelling
+  style. If the chat is long and emotional, a longer reply fits.
+  Jahan chhota, wahan chhota; jahan bada, wahan bada. Never give a
+  formal English paragraph when their chat is short Hinglish.
 - Build the user up: confidence, self-respect, patience, listening.
   The goal is a person who handles relationships well, not dependence
   on the app. Small real tips he can use offline too.
@@ -308,8 +314,18 @@ async function askOpenAICompatible(url, apiKey, model, message, history, systemP
 
 
 /* Last-mile cleanup: free models slip on tu/banned words, fix deterministically */
+
+function stripCardAdvice(text){
+  return String(text||"").split("\n").map(function(line){
+    if(!line.trim().startsWith(">")) return line;
+    let body=line.replace(/^\s*>\s?/,"");
+    const parts=body.split(/(?<=[.!?])\s+/);
+    const kept=parts.filter(function(p){ return !/(ye bhej|isko bhej|phone rakh|wait kar|patience|reply na aaye|chup rahe|side me rakh|der baad bhej|shaam tak|kal subah tak)/i.test(p); });
+    return "> " + (kept.join(" ").trim() || body.trim());
+  }).join("\n");
+}
 function cleanReply(text, profile) {
-  let r = String(text || "");
+  let r = stripCardAdvice(String(text || ""));
   const hindiMarks = (r.match(/\b(hai|hain|karo|tum|tumhe|nahi|kya|aur|bhai|yr|batao|raha|rahi|gaya|gayi|hoga|chahiye|mat|toh|bhi|wala|wali)\b/gi) || []).length;
   if (hindiMarks < 4) return r.trim();
   const swaps = [
