@@ -292,7 +292,7 @@ rsMsgBox.addEventListener("keydown", e=>{
   if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); send(); }
 });
 
-const APP_VERSION="v2.2";
+const APP_VERSION="v2.3";
 document.getElementById("appVer").textContent=APP_VERSION;
 let menuOpen=false;
 function toggleMenu(force){
@@ -536,9 +536,11 @@ async function checkPremium(){
 function toggleSettingsDrop(){ const d=document.getElementById("settingsDrop"); const open=d.style.display!=="none"; d.style.display=open?"none":"block"; document.getElementById("settingsArrow").textContent=open?"▾":"▴"; }
 
 let supportHistory=[];
+function formatSupport(text){ let t=String(text||""); t=t.replace(/\s+(\d{1,2})\.\s+(?=\*\*|[A-Z])/g,"\n$1. "); t=t.replace(/:\s*\n1\./g,":\n1."); return t; }
+
 function openSupport(){ document.getElementById("supportModal").style.display="flex"; if(!supportHistory.length) addSupportMsg("assistant","Namaste! Main ReplyShastra Support hun, 24/7 yahin hun. Batao, kya dikkat hai?"); }
 function closeSupport(){ document.getElementById("supportModal").style.display="none"; }
-function addSupportMsg(role,text){ const box=document.getElementById("supportChat"); const d=document.createElement("div"); d.style.cssText=role==="user"?"align-self:flex-end;background:linear-gradient(135deg,#a78bfa,#7c3aed);color:#fff;padding:10px 14px;border-radius:16px;max-width:85%;font-size:14.5px;line-height:1.5":"align-self:flex-start;background:var(--panel2);border:1px solid var(--line);padding:10px 14px;border-radius:16px;max-width:85%;font-size:14.5px;line-height:1.5"; if(role==="assistant"){ d.innerHTML=renderMarkdown(text); } else { d.textContent=text; } box.appendChild(d); box.scrollTop=box.scrollHeight; }
+function addSupportMsg(role,text){ const box=document.getElementById("supportChat"); const d=document.createElement("div"); d.style.cssText=role==="user"?"align-self:flex-end;background:linear-gradient(135deg,#a78bfa,#7c3aed);color:#fff;padding:10px 14px;border-radius:16px;max-width:85%;font-size:14.5px;line-height:1.5":"align-self:flex-start;background:var(--panel2);border:1px solid var(--line);padding:10px 14px;border-radius:16px;max-width:85%;font-size:14.5px;line-height:1.5"; if(role==="assistant"){ d.innerHTML=renderMarkdown(formatSupport(text)); } else { d.textContent=text; } box.appendChild(d); box.scrollTop=box.scrollHeight; }
 async function sendSupport(){ const inp=document.getElementById("supportText"); const msg=inp.value.trim(); if(!msg) return; inp.value=""; addSupportMsg("user",msg); try{ const t=await currentUser.getIdToken(); const r=await fetch(API_URL,{method:"POST",headers:{Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify({message:msg,history:supportHistory,support:true})}); const d=await r.json(); const reply=d.reply||"Sorry, abhi jawab nahi aa raha. Neeche Talk to our team se email kar do, hum 5 minute se 48 ghante mein reply karenge."; supportHistory.push({role:"user",content:msg},{role:"assistant",content:reply}); addSupportMsg("assistant",reply); }catch(e){ addSupportMsg("assistant","Connection mein dikkat hai. Neeche Talk to our team se email kar do."); } }
 function logout(){ auth.signOut().then(()=>window.location="login.html"); }
 function shareApp(){
