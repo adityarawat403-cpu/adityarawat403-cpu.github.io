@@ -338,6 +338,14 @@ export default {
     const url = new URL(request.url);
 
 
+
+    if (url.pathname === "/usercount" && request.method === "GET") {
+      if(!env.RS_KV) return json({users:0},200,origin);
+      let count=0,cursor=undefined;
+      do{ const page=await env.RS_KV.list({prefix:"user:",cursor,limit:1000}); count+=page.keys.length; cursor=page.list_complete?undefined:page.cursor; }while(cursor);
+      return json({users:count},200,origin);
+    }
+
     if (url.pathname === "/premium" && request.method === "GET") {
       const authHeader = request.headers.get("Authorization") || "";
       const token = authHeader.replace(/^Bearer\s+/i, "");
