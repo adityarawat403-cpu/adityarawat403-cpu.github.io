@@ -2,7 +2,7 @@
    Pages (HTML) hamesha network se fresh aayengi, taaki app ke
    updates user tak turant pahunchein. Baaki static files cache se. */
 
-const CACHE_NAME = "replyshastra-v32";
+const CACHE_NAME = "replyshastra-v33";
 
 self.addEventListener("install", e => {
   self.skipWaiting();
