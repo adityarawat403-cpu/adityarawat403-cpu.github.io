@@ -108,7 +108,7 @@ body{background:var(--bg);color:var(--txt);height:100dvh;overflow:hidden;positio
     <a href="about.html" style="display:block;color:var(--mut);text-decoration:none;padding:10px 4px;font-size:14.5px">About</a>
     <a href="#" onclick="shareApp();return false;" style="display:block;color:var(--mut);text-decoration:none;padding:10px 4px;font-size:14.5px">Share</a>
     <a href="#" onclick="installApp();return false;" style="display:block;color:var(--mut);text-decoration:none;padding:10px 4px;font-size:14.5px">Install app</a>
-    <a href="mailto:replyshastrasupport@gmail.com?subject=ReplyShastra%20Support" style="display:block;color:var(--mut);text-decoration:none;padding:10px 4px;font-size:14.5px">🎧 Customer Support</a>
+    <a href="#" onclick="openSupport();return false;" style="display:block;color:var(--mut);text-decoration:none;padding:10px 4px;font-size:14.5px">🎧 Customer Support · 24/7</a>
     <a href="#" onclick="logout();return false;" style="display:block;color:#ff4d4d;font-weight:800;text-decoration:none;padding:12px 4px;font-size:15px">Log out</a>
   </div>
   <button class="bigNew" onclick="newChat()"><span>＋</span> New chat</button>
@@ -187,6 +187,21 @@ body{background:var(--bg);color:var(--txt);height:100dvh;overflow:hidden;positio
     </div>
     <div class="sub" style="margin-top:14px">After payment, email your screenshot from your registered email to <b style="color:#fff">replyshastrasupport@gmail.com</b> — Premium will be activated on your account within a few hours.</div>
     <button class="save" style="background:var(--panel2);border:1px solid var(--line)" onclick="closePremium()">Close</button>
+  </div>
+</div>
+
+<div id="supportModal" class="modal" onclick="if(event.target===this)closeSupport()">
+  <div class="sheet" style="max-height:90dvh;display:flex;flex-direction:column">
+    <h2>🎧 Customer Support</h2>
+    <div class="sub">Live AI support, 24/7. Tell us your problem — most issues are solved right here.</div>
+    <div id="supportChat" style="overflow-y:auto;flex:1;min-height:180px;display:flex;flex-direction:column;gap:10px;padding:4px 0"></div>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <input id="supportText" placeholder="Type your problem..." style="flex:1" onkeydown="if(event.key==='Enter')sendSupport()">
+      <button class="save" style="width:auto;margin:0;padding:13px 20px" onclick="sendSupport()">Send</button>
+    </div>
+    <a href="mailto:replyshastrasupport@gmail.com?subject=ReplyShastra%20Support" style="display:block;text-align:center;margin-top:16px;color:#fff;font-weight:700;text-decoration:none;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:14px">Talk to our team</a>
+    <div class="sub" style="text-align:center;margin-top:10px">Our team replies on your email within <b style="color:#fff">5 minutes to 48 hours</b>.</div>
+    <button class="save" style="background:none;border:1px solid var(--line);margin-top:6px" onclick="closeSupport()">Close</button>
   </div>
 </div>
 
@@ -277,7 +292,7 @@ rsMsgBox.addEventListener("keydown", e=>{
   if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); send(); }
 });
 
-const APP_VERSION="v2.0";
+const APP_VERSION="v2.1";
 document.getElementById("appVer").textContent=APP_VERSION;
 let menuOpen=false;
 function toggleMenu(force){
@@ -519,6 +534,12 @@ async function checkPremium(){
   }catch(e){}
 }
 function toggleSettingsDrop(){ const d=document.getElementById("settingsDrop"); const open=d.style.display!=="none"; d.style.display=open?"none":"block"; document.getElementById("settingsArrow").textContent=open?"▾":"▴"; }
+
+let supportHistory=[];
+function openSupport(){ document.getElementById("supportModal").style.display="flex"; if(!supportHistory.length) addSupportMsg("assistant","Namaste! Main ReplyShastra Support hun, 24/7 yahin hun. Batao, kya dikkat hai?"); }
+function closeSupport(){ document.getElementById("supportModal").style.display="none"; }
+function addSupportMsg(role,text){ const box=document.getElementById("supportChat"); const d=document.createElement("div"); d.style.cssText=role==="user"?"align-self:flex-end;background:linear-gradient(135deg,#a78bfa,#7c3aed);color:#fff;padding:10px 14px;border-radius:16px;max-width:85%;font-size:14.5px;line-height:1.5":"align-self:flex-start;background:var(--panel2);border:1px solid var(--line);padding:10px 14px;border-radius:16px;max-width:85%;font-size:14.5px;line-height:1.5"; d.textContent=text; box.appendChild(d); box.scrollTop=box.scrollHeight; }
+async function sendSupport(){ const inp=document.getElementById("supportText"); const msg=inp.value.trim(); if(!msg) return; inp.value=""; addSupportMsg("user",msg); try{ const t=await currentUser.getIdToken(); const r=await fetch(API_URL,{method:"POST",headers:{Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify({message:msg,history:supportHistory,support:true})}); const d=await r.json(); const reply=d.reply||"Sorry, abhi jawab nahi aa raha. Neeche Talk to our team se email kar do, hum 5 minute se 48 ghante mein reply karenge."; supportHistory.push({role:"user",content:msg},{role:"assistant",content:reply}); addSupportMsg("assistant",reply); }catch(e){ addSupportMsg("assistant","Connection mein dikkat hai. Neeche Talk to our team se email kar do."); } }
 function logout(){ auth.signOut().then(()=>window.location="login.html"); }
 function shareApp(){
   if(navigator.share) navigator.share({title:"ReplyShastra AI",text:"What should I reply to her? ReplyShastra AI knows 🔥",url:location.href});

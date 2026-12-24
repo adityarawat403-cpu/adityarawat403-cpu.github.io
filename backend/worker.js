@@ -214,6 +214,8 @@ function checkLimit(uid) {
 }
 
 // --- AI providers (free tiers, fallback chain) ---
+const SUPPORT_PROMPT = `You are ReplyShastra Customer Support, available 24/7. You help users with the ReplyShastra app only: login problems, Premium payment (₹59/month, UPI or bank transfer, screenshot emailed to replyshastrasupport@gmail.com, activation within a few hours after UTR verification), free limit (15 messages/day), memory settings, chat history, installing the app, and how replies work. Match the user's language (Hinglish or English). Be warm, short and clear, one step at a time. Never ask for passwords, OTPs or card details. If you cannot solve it, or it is about a payment already made, tell the user to tap "Talk to our team" below and write to us; our team replies on their email within 5 minutes to 48 hours.`;
+
 async function askGemini(env, message, history, systemPrompt) {
   const models = [env.GEMINI_MODEL || "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
   let lastError = null;
@@ -410,16 +412,18 @@ export default {
       prof.partner ? "Uska naam: " + String(prof.partner).slice(0, 40) : "",
       prof.relation ? "Partner user ka/khi: " + String(prof.relation).slice(0, 30) : "",
     ].filter(Boolean).join(". ");
-    const systemPrompt = profileLine
-      ? SYSTEM_PROMPT + "\n\nYaad rakho (user ki details): " + profileLine + ". Naam natural tareeke se use karo, har line mein nahi."
-      : SYSTEM_PROMPT;
+    const systemPrompt = body.support
+      ? SUPPORT_PROMPT
+      : (profileLine
+        ? SYSTEM_PROMPT + "\n\nYaad rakho (user ki details): " + profileLine + ". Naam natural tareeke se use karo, har line mein nahi."
+        : SYSTEM_PROMPT);
     const history = (Array.isArray(body.history) ? body.history : [])
       .filter((h) => h && (h.role === "user" || h.role === "assistant") && typeof h.content === "string")
       .slice(-10)
       .map((h) => ({ role: h.role, content: h.content.slice(0, 1500) }));
     if (!message) return json({ error: "Message khaali hai" }, 400, origin);
 
-    if (!checkLimit(user.sub)) {
+    if (!body.support && !checkLimit(user.sub)) {
       return json({ error: "Aaj ke free replies khatam ho gaye. Kal phir try karo 🙏" }, 429, origin);
     }
 
