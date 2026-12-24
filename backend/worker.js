@@ -318,7 +318,7 @@ async function askOpenAICompatible(url, apiKey, model, message, history, systemP
 function stripCardAdvice(text){
   return String(text||"").split("\n").map(function(line){
     if(!line.trim().startsWith(">")) return line;
-    let body=line.replace(/^\s*>\s?/,"");
+    let body=line.replace(/^\s*>\s?/,""); body=body.split(/\b(Ye bhej|Isko bhej|Phone rakh|Wait kar|Patience rakh)\b/i)[0].trim();
     const parts=body.split(/(?<=[.!?])\s+/);
     const kept=parts.filter(function(p){ return !/(ye bhej|isko bhej|phone rakh|wait kar|patience|reply na aaye|chup rahe|side me rakh|der baad bhej|shaam tak|kal subah tak)/i.test(p); });
     return "> " + (kept.join(" ").trim() || body.trim());
