@@ -47,6 +47,7 @@ body{background:var(--bg);color:var(--txt);height:100dvh;overflow:hidden;positio
 .chatbox{position:fixed;top:calc(58px + env(safe-area-inset-top));bottom:calc(104px + env(safe-area-inset-bottom));left:0;right:0;width:100%;overflow-y:auto;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:20px 16px 28px;display:flex;flex-direction:column;gap:18px;max-width:760px;margin:0 auto;width:100%}
 @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .chatbox>*{flex-shrink:0}
+.chatbox img{-webkit-user-drag:none;user-select:none}
 .user{animation:fadeUp .35s ease;align-self:flex-end;max-width:82%;background:#23232f;padding:11px 15px;border-radius:20px;border-bottom-right-radius:7px;font-size:15px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
 .botRow{display:flex;gap:11px;align-items:flex-start;animation:fadeUp .35s ease}
 .botRow img{width:28px;height:28px;border-radius:9px;margin-top:1px;flex-shrink:0}
@@ -295,7 +296,7 @@ rsMsgBox.addEventListener("keydown", e=>{
   if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); send(); }
 });
 
-const APP_VERSION="v3.1";
+const APP_VERSION="v3.2";
 document.getElementById("appVer").textContent=APP_VERSION;
 let menuOpen=false;
 function toggleMenu(force){
@@ -406,7 +407,7 @@ function wireCopyCards(el){
 
 function msgEl(m, animate){
   if(m.role==="user"){
-    const d=document.createElement("div"); d.className="user"; (m.imgs||(m.img?[m.img]:[])).forEach(function(src){ const im=document.createElement("img"); im.src=src; im.style.cssText="max-width:220px;border-radius:12px;display:block;margin-bottom:8px"; d.appendChild(im); }); const sp=document.createElement("span"); sp.innerText=m.content; d.appendChild(sp); return d;
+    const d=document.createElement("div"); d.className="user"; const _imgs=(m.imgs||(m.img?[m.img]:[])); if(_imgs.length){ const row=document.createElement("div"); row.style.cssText="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"; _imgs.forEach(function(src){ const im=document.createElement("img"); im.src=src; im.style.cssText=_imgs.length===1?"max-width:230px;max-height:320px;border-radius:12px;display:block;object-fit:cover":"width:calc(50% - 3px);height:190px;border-radius:12px;display:block;object-fit:cover"; row.appendChild(im); }); d.appendChild(row); } const sp=document.createElement("span"); sp.innerText=m.content; d.appendChild(sp); return d;
   }
   const row=document.createElement("div"); row.className="botRow";
   const img=document.createElement("img"); img.src="icon.png";
