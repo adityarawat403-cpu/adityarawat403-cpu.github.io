@@ -105,6 +105,7 @@ body{background:var(--bg);color:var(--txt);height:100dvh;overflow:hidden;positio
     <p id="usageText">Unlimited replies, longer memory and priority AI.</p>
     <button onclick="openSubscription()">Upgrade — ₹59/month</button>
   </div>
+  <a href="mailto:adityarawat403@gmail.com?subject=ReplyShastra%20Support" style="display:flex;align-items:center;gap:10px;color:var(--txt);text-decoration:none;padding:12px 6px;font-size:14.5px;font-weight:600">🎧 Customer Support</a>
   <div class="profileRow" onclick="openSettings()">
     <div class="avatar" id="avatarLetter">A</div>
     <div><div class="nm" id="profileName">Guest</div><div class="pl">Free plan · Settings · <span id="appVer"></span></div></div>
@@ -116,7 +117,7 @@ body{background:var(--bg);color:var(--txt);height:100dvh;overflow:hidden;positio
   <button class="iconBtn" onclick="toggleMenu()">☰</button>
   <div class="brand"><img src="icon.png"> ReplyShastra <span class="pro">AI</span></div>
   <div class="spacer"></div>
-  <button class="iconBtn" onclick="newChat()" title="New chat">✎</button>
+  <button class="iconBtn" onclick="newChat()" title="New chat" style="font-size:22px;font-weight:600">＋</button>
 </div>
 
 <div id="chat" class="chatbox"></div>
@@ -267,7 +268,7 @@ rsMsgBox.addEventListener("keydown", e=>{
   if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); send(); }
 });
 
-const APP_VERSION="v1.7";
+const APP_VERSION="v1.8";
 document.getElementById("appVer").textContent=APP_VERSION;
 let menuOpen=false;
 function toggleMenu(force){
@@ -319,10 +320,10 @@ function saveSettings(){
 /* chat rendering */
 function emptyState(){
   const p=loadProfile();
-  const hi=p.name ? ("What's the scene, "+p.name+"?") : "What's the scene?";
+  const hi=p.name ? ("Welcome back, "+p.name+" 👋") : "Welcome to ReplyShastra 👋";
   const d=document.createElement("div"); d.className="empty";
   d.innerHTML='<img src="icon.png"><h1>'+hi+'</h1>'+
-    '<p>Tell me the situation. I\'ll understand it first,<br>then give you the reply worth sending.</p>'+
+    '<p>What\'s the scene today? Tell me the situation —<br>I\'ll understand it first, then give you the reply worth sending.</p>'+
     '<div class="cards">'+
     '<div class="card" data-q="Usne seen karke reply nahi kiya, kya karu?"><span class="ic">👀</span><b>Seen, no reply</b><span>She saw it and went silent</span></div>'+
     '<div class="card" data-q="Crush ko pehla message kya bheju?"><span class="ic">💘</span><b>First message</b><span>Impress your crush</span></div>'+
@@ -486,6 +487,13 @@ auth.onAuthStateChanged(user=>{
   const p=loadProfile();
   if(!p.name && user.displayName){
     localStorage.setItem("rs_profile",JSON.stringify({name:user.displayName.split(" ")[0],partner:p.partner||"",relation:p.relation||""}));
+  }
+  const cur=chats.find(c=>c.id===activeId);
+  if(!cur || cur.messages.length){
+    const empty=chats.find(c=>!c.messages.length);
+    if(empty){ activeId=empty.id; }
+    else { const c={id:"c"+Date.now(),title:"New chat",messages:[],updated:Date.now()}; chats.unshift(c); activeId=c.id; saveChats(chats); }
+    localStorage.setItem("rs_active",activeId);
   }
   renderChat();
   pullSync();
