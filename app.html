@@ -143,7 +143,7 @@ body{background:var(--bg);color:var(--txt);height:100dvh;overflow:hidden;positio
   <div class="hint">ReplyShastra can make mistakes. Hinglish works too.</div>
 </div>
 
-<div id="imgViewer" onclick="this.style.display='none'" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:200;align-items:center;justify-content:center"><img id="imgViewerImg" style="max-width:96%;max-height:92%;border-radius:14px"></div>
+<div id="imgViewer" onclick="this.style.display='none'" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:200;align-items:center;justify-content:center"><img id="imgViewerImg" style="width:100vw;height:100dvh;object-fit:contain"></div>
 <div id="settingsModal" class="modal" onclick="if(event.target===this)closeSettings()">
   <div class="sheet">
     <h2>Memory</h2>
@@ -297,7 +297,7 @@ rsMsgBox.addEventListener("keydown", e=>{
   if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); send(); }
 });
 
-const APP_VERSION="v3.5";
+const APP_VERSION="v3.6";
 document.getElementById("appVer").textContent=APP_VERSION;
 let menuOpen=false;
 function toggleMenu(force){

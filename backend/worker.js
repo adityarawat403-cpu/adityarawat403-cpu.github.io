@@ -316,17 +316,18 @@ async function askOpenAICompatible(url, apiKey, model, message, history, systemP
 /* Last-mile cleanup: free models slip on tu/banned words, fix deterministically */
 
 function stripCardAdvice(text){
-  const out=[];
-  String(text||"").split("\n").forEach(function(line){
-    if(!line.trim().startsWith(">")){ out.push(line); return; }
-    let body=line.replace(/^\s*>\s?/,"");
-    const m=body.match(/\b(Plan\s*:|Ye bhej|Isko bhej|Abhi phone|Phone rakh|Phone side|Wait kar|Patience rakh|Uske reply ka|Message ko thoda)/i);
+  const lines=String(text||"").split("\n"); const out=[]; let i=0;
+  const adviceRe=/\b(Plan\s*:|Ye bhej|Isko bhej|Abhi phone|Phone rakh|Phone side|Wait kar|Patience rakh|Uske reply ka|Message ko thoda|Jab wo thodi|abhi bas itna hi bhejo)/i;
+  while(i<lines.length){
+    if(!lines[i].trim().startsWith(">")){ out.push(lines[i]); i++; continue; }
+    const block=[];
+    while(i<lines.length && lines[i].trim().startsWith(">")){ block.push(lines[i].replace(/^\s*>\s?/,"")); i++; }
+    const body=block.join(" ");
+    const m=body.match(adviceRe);
     if(m && m.index>10){
-      out.push("> "+body.slice(0,m.index).trim());
-      out.push("");
-      out.push(body.slice(m.index).trim());
-    } else out.push(line);
-  });
+      out.push("> "+body.slice(0,m.index).trim()); out.push(""); out.push(body.slice(m.index).trim());
+    } else block.forEach(function(b){ out.push("> "+b); });
+  }
   return out.join("\n");
 }
 function cleanReply(text, profile) {
