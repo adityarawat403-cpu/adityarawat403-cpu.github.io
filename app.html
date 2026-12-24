@@ -103,7 +103,7 @@ body{background:var(--bg);color:var(--txt);height:100dvh;overflow:hidden;positio
   <div class="upgrade">
     <b>✦ ReplyShastra Premium</b>
     <p id="usageText">Unlimited replies, longer memory and priority AI.</p>
-    <button onclick="openSubscription()">Upgrade — ₹99/month</button>
+    <button onclick="openSubscription()">Upgrade — ₹59/month</button>
   </div>
   <div class="profileRow" onclick="openSettings()">
     <div class="avatar" id="avatarLetter">A</div>
@@ -170,7 +170,7 @@ appId: "1:346754998835:web:ecca09c1bb98a5f9a7f946"
 });
 const auth = firebase.auth();
 const API_URL = "https://replyshastra-api.adityarawat403.workers.dev/chat";
-const DAILY_FREE_LIMIT = 30;
+const DAILY_FREE_LIMIT = 15;
 const chatEl = document.getElementById("chat");
 const rsMsgBox = document.getElementById("text");
 const menu = document.getElementById("menu");
@@ -247,7 +247,7 @@ rsMsgBox.addEventListener("keydown", e=>{
   if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); send(); }
 });
 
-const APP_VERSION="v1.4";
+const APP_VERSION="v1.5";
 document.getElementById("appVer").textContent=APP_VERSION;
 let menuOpen=false;
 function toggleMenu(force){
@@ -475,7 +475,7 @@ function shareApp(){
   if(navigator.share) navigator.share({title:"ReplyShastra AI",text:"What should I reply to her? ReplyShastra AI knows 🔥",url:location.href});
   else alert("Sharing not supported");
 }
-function openSubscription(){ alert("💎 Premium ₹99/month — coming soon"); }
+function openSubscription(){ alert("💎 Premium ₹59/month — unlimited replies, jald aa raha hai"); }
 let deferredPrompt;
 window.addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); deferredPrompt=e; });
 function installApp(){ if(deferredPrompt) deferredPrompt.prompt(); else alert("📲 Browser menu → Add to Home Screen"); }
