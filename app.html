@@ -118,7 +118,7 @@ body{background:var(--bg);color:var(--txt);height:100dvh;overflow:hidden;positio
   <div class="upgrade">
     <b>✦ ReplyShastra Premium</b>
     <p id="usageText">Unlimited replies, longer memory and priority AI.</p>
-    <button onclick="openSubscription()">Upgrade — ₹59/month</button>
+    <button onclick="openSubscription()">Upgrade — plans from ₹25</button>
   </div>
 </div>
 <div id="menuOverlay"></div>
@@ -302,7 +302,7 @@ rsMsgBox.addEventListener("keydown", e=>{
   if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); send(); }
 });
 
-const APP_VERSION="v3.9";
+const APP_VERSION="v4.0";
 document.getElementById("appVer").textContent=APP_VERSION;
 let menuOpen=false;
 function toggleMenu(force){
