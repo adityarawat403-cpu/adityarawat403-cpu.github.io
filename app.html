@@ -302,7 +302,7 @@ rsMsgBox.addEventListener("keydown", e=>{
   if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); send(); }
 });
 
-const APP_VERSION="v4.2";
+const APP_VERSION="v4.3";
 document.getElementById("appVer").textContent=APP_VERSION;
 let menuOpen=false;
 function toggleMenu(force){
@@ -388,7 +388,8 @@ function renderMarkdown(text){
     if(line.startsWith(">")){
       closeList();
       let q=line.replace(/^>\s*/,"").replace(/\*\*/g,"").replace(/^["“]|["”]$/g,"");
-      q=q.split(/(?<=[.!?])\s+/).filter(function(x){ return !/(bhej do|bhej dena|bhej de|bhej ke|send kar|din ban jayega|maza aa jayega|routine shuru|usko bhi achha|usko bhi accha|khushi dikhega|phone rakh|wait kar|reply karegi|reply karega)/i.test(x); }).join(" ").trim();
+      q=q.split(/(?<=[.!?])\s+/).filter(function(x){ return !/(bhej do|bhej dena|bhej de|bhej ke|send kar|din ban jayega|maza aa jayega|routine shuru|usko bhi achha|usko bhi accha|khushi dikhega|phone rakh|wait kar|reply karegi|reply karega|kyun\?|kab bheje|agar reply|agar \u201c|agar "|bina pressure|time confirm|location simple|casual hi reh)/i.test(x); }).slice(0,2).join(" ").trim();
+      if(!q) continue;
       html+='<div class="copyCard" data-copy="'+esc(q).replace(/"/g,"&quot;")+'">'+inline(q)+'<span class="hint2">TAP TO COPY</span></div>';
       continue;
     }
