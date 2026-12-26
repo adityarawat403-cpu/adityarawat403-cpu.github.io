@@ -302,7 +302,7 @@ rsMsgBox.addEventListener("keydown", e=>{
   if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); send(); }
 });
 
-const APP_VERSION="v4.0";
+const APP_VERSION="v4.1";
 document.getElementById("appVer").textContent=APP_VERSION;
 let menuOpen=false;
 function toggleMenu(force){
@@ -387,7 +387,8 @@ function renderMarkdown(text){
     if(/^#{1,4}\s/.test(line)){ closeList(); html+="<h4>"+inline(line.replace(/^#{1,4}\s*/,""))+"</h4>"; continue; }
     if(line.startsWith(">")){
       closeList();
-      const q=line.replace(/^>\s*/,"").replace(/\*\*/g,"").replace(/^["“]|["”]$/g,"");
+      let q=line.replace(/^>\s*/,"").replace(/\*\*/g,"").replace(/^["“]|["”]$/g,"");
+      q=q.replace(/\s*(ye|yeh|isey|isko)?\s*(bhej do|bhej dena|bhej de|send kar do|send karo)[^.!]*[.!]?\s*$/i,"").replace(/\s*(din ban jayega|din ban jayegi|maza aa jayega|pakka reply karegi|pakka reply karega)[^.!]*[.!]?\s*$/i,"").trim();
       html+='<div class="copyCard" data-copy="'+esc(q).replace(/"/g,"&quot;")+'">'+inline(q)+'<span class="hint2">TAP TO COPY</span></div>';
       continue;
     }
