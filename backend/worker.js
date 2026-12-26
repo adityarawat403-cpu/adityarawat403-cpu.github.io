@@ -480,8 +480,11 @@ export default {
       .map((h) => ({ role: h.role, content: h.content.slice(0, 1500) }));
     if (!message) return json({ error: "Message khaali hai" }, 400, origin);
 
-    if (!body.support && !checkLimit(user.sub)) {
-      return json({ error: "Aaj ke free replies khatam ho gaye. Kal phir try karo 🙏" }, 429, origin);
+    if (!body.support) {
+      const prem = await premiumStatus(user);
+      if (!prem.premium && !checkLimit(user.sub)) {
+        return json({ error: "Aaj ke free replies khatam ho gaye. Kal phir try karo 🙏" }, 429, origin);
+      }
     }
 
     const providers = [];
