@@ -393,6 +393,23 @@ export default {
 
 
 
+    if (url.pathname === "/ailimit" && request.method === "GET") {
+      const day = new Date(Date.now() + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      let used = { groq: 0, gemini: 0 };
+      try {
+        if (env.RS_KV) {
+          const raw = await env.RS_KV.get("ailimit:" + day);
+          if (raw) used = Object.assign(used, JSON.parse(raw));
+        }
+      } catch (e) {}
+      return json({
+        day,
+        groq: { used: used.groq || 0, limit: 100 },
+        gemini: { used: used.gemini || 0, limit: 1000 },
+        note: "App ke andar se gina gaya andaz hai; provider ki asal limit thodi alag ho sakti hai.",
+      }, 200, origin);
+    }
+
     if (url.pathname === "/usercount" && request.method === "GET") {
       if(!env.RS_KV) return json({users:0},200,origin);
       let count=0,cursor=undefined;
@@ -524,6 +541,19 @@ export default {
     for (const [name, fn] of providers) {
       try {
         const reply = await fn();
+        try {
+          if (env.RS_KV) {
+            const day = new Date(Date.now() + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
+            const key = "ailimit:" + day;
+            const raw = await env.RS_KV.get(key);
+            const used = raw ? JSON.parse(raw) : { groq: 0, gemini: 0 };
+            const bucket = name.startsWith("gemini") ? "gemini" : name;
+            if (bucket === "groq" || bucket === "gemini") {
+              used[bucket] = (used[bucket] || 0) + 1;
+              await env.RS_KV.put(key, JSON.stringify(used), { expirationTtl: 3 * 24 * 60 * 60 });
+            }
+          }
+        } catch (e) {}
         return json({ reply: cleanReply(reply, prof), provider: name }, 200, origin);
       } catch (e) {
         // agla free provider try karo
